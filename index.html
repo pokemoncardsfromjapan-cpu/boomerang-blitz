@@ -34,7 +34,13 @@ button:focus-visible,label:focus-within{outline:4px solid #fff;outline-offset:3p
 #controls{--y:.165;--w:.12;--l:.25;--on:.34;--t1:.62}.faint #controls{--y:.08;--w:.06;--l:.13;--on:.22;--t1:.32}.strong #controls{--y:.52;--w:.46;--l:.9;--on:.85;--t1:1}
 .blue :is(#pad,#throws) .labels .tip{stroke:#1746e0}.blue #controls .y{fill:rgb(23 70 224/var(--y))}.blue #controls .y.on{fill:rgb(23 70 224/var(--on))}
 :is(#pad,#throws) .labels,#mid-rang{pointer-events:none;opacity:var(--t1)}:is(#pad,#throws) .labels path{fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}:is(#pad,#throws) .labels .tip{stroke:#ffe11a}#pad .labels text{fill:#fff;font-weight:800;font-size:7.4px;text-anchor:middle;paint-order:stroke;stroke:#1d225799;stroke-width:1.6px}
+#levels #level-note{line-height:1.3;min-height:2.6em;align-content:start}
 .nolabels .labels,#stage:not(.showrang) #mid-rang{display:none}
+/* Only When Touched: the thumb circles appear under a thumb and take a second to fade away */
+.ontouch :is(#pad,#throws) svg{opacity:0;transition:opacity 1s ease-in}.ontouch :is(#pad,#throws).held svg{opacity:1;transition:opacity .08s}
+/* Arrows Only: no circles, slices or colours */
+.bare #controls :is(.y,.w),.bare #controls :is(.y,.w).on{fill:transparent;stroke:transparent}.bare #mid-rang{display:none}
+.bare.nolabels :is(#pad,#throws) .labels{display:inline}.bare :is(#pad,#throws) .labels{filter:drop-shadow(0 0 2px #1d2257) drop-shadow(0 0 1px #1d2257);opacity:.9}.bare.blue :is(#pad,#throws) .labels .tip,.bare :is(#pad,#throws) .labels .tip{stroke:#fff}
 #throws.out{opacity:.6}
 #capture{position:absolute;right:max(16px,var(--ir));bottom:max(16px,var(--ib));width:clamp(104px,31cqh,140px);height:clamp(104px,31cqh,140px);border-radius:50%;padding:0;background:#35c3e8d9;border:4px solid #fff;color:#0d1f4a;font:italic 900 17px/1 Archivo,system-ui,sans-serif;touch-action:none}
 #capture.now{background:#ffe11a;animation:now .45s ease-in-out infinite alternate}@keyframes now{from{box-shadow:0 0 0 0 #ffe11a}to{box-shadow:0 0 0 12px #ffe11a59,0 0 26px 10px #ffe11a}}
@@ -119,8 +125,8 @@ h1{font:italic 900 clamp(34px,8.5cqmin,64px)/1.05 Archivo,system-ui,sans-serif;m
 @container stage (max-width:560px){:is(#levels,#settings){padding:14px 10px}#levels .pick{gap:12px}.sign{padding:0 13px}}
 @container stage (max-height:400px){:is(#levels,#settings){gap:9px;padding-block:9px 11px}:is(#levels,#settings) h2{font-size:26px}.sign{min-height:44px;font-size:26px}.pick .sign{font-size:23px}}
 #levels .cols{display:grid;gap:inherit;justify-items:center}#levels .cols>div{display:grid;gap:clamp(9px,3cqh,20px);justify-items:center;align-content:start}
-#settings .cols{display:grid;gap:clamp(10px,3cqh,24px) clamp(16px,4cqw,44px);justify-items:center}.signs.three{grid-template-columns:repeat(3,auto);gap:clamp(7px,2cqh,12px) 12px}#settings .sign{font-size:clamp(21px,5.6cqmin,28px);padding:0 clamp(13px,2cqw,20px)}#settings .signs>span{font-size:clamp(17px,4.2cqmin,23px)}
-@container stage (orientation:landscape){#levels{width:min(880px,calc(100% - 24px));padding-inline:14px;gap:clamp(12px,5cqh,34px)}#levels .cols{grid-template-columns:auto auto;gap:clamp(18px,4cqw,54px)}#levels .cols>div+div{border-left:3px solid #a5e3ff80;padding-left:clamp(18px,4cqw,54px)}#levels .cols :is(h2,.signs>span){font-size:clamp(22px,5.2cqmin,34px);line-height:1.15}#levels .signs{gap:clamp(9px,3cqh,20px) clamp(12px,2cqw,22px)}#levels .pick{gap:clamp(12px,2cqw,22px)}#level-note{max-width:19em;text-wrap:balance}#settings .cols{grid-template-columns:auto auto}}
+#settings .cols{display:grid;gap:clamp(10px,3cqh,24px) clamp(16px,4cqw,44px);justify-items:center}.signs.three{grid-template-columns:repeat(3,auto);gap:clamp(7px,2cqh,12px) 12px}#settings .signs.four{grid-template-columns:repeat(2,auto)}#settings .signs.four>span{grid-column:1/-1}#settings .sign{font-size:clamp(21px,5.6cqmin,28px);padding:0 clamp(13px,2cqw,20px)}#settings .signs>span{font-size:clamp(17px,4.2cqmin,23px)}
+@container stage (orientation:landscape){#levels{width:min(880px,calc(100% - 24px));padding-inline:14px;gap:clamp(12px,5cqh,34px)}#levels .cols{grid-template-columns:auto auto;gap:clamp(18px,4cqw,54px)}#levels .cols>div+div{border-left:3px solid #a5e3ff80;padding-left:clamp(18px,4cqw,54px)}#levels .cols :is(h2,.signs>span){font-size:clamp(22px,5.2cqmin,34px);line-height:1.15}#levels .signs{gap:clamp(9px,3cqh,20px) clamp(12px,2cqw,22px)}#levels .pick{gap:clamp(12px,2cqw,22px)}#level-note{max-width:19em;text-wrap:balance}#settings{width:min(1000px,calc(100% - 16px))}#settings .cols{grid-template-columns:repeat(3,auto);align-items:start;gap:10px clamp(12px,2.4cqw,30px)}#settings .signs{gap:7px 8px}#settings .sign{font-size:20px;min-height:40px;padding:0 11px}#settings .signs>span{font-size:16px}#settings .signs.four{grid-column:span 2;grid-template-columns:repeat(4,auto)}#settings{padding-block:7px 6px;gap:6px}#settings .cols{row-gap:6px}#settings h2{font-size:24px}#settings-back{min-height:38px}#settings .stamp{margin:0;font-size:11px}}
 @container stage (orientation:landscape) and (max-width:700px){#levels .sign{padding:0 11px}#levels .cols{gap:14px}#levels .cols>div+div{padding-left:14px}}
 .soft{background:#8fd6f8;color:#14224f;border:3px solid #fff;border-radius:18px;padding:0 22px;min-height:50px;font:italic 900 22px/1 Archivo,system-ui,sans-serif}
 .last{display:flex;gap:10px 28px;align-items:center;justify-content:center;flex-wrap:wrap}
@@ -128,9 +134,10 @@ h1{font:italic 900 clamp(34px,8.5cqmin,64px)/1.05 Archivo,system-ui,sans-serif;m
 @container stage (max-width:560px) and (max-height:620px){#how{padding:6px 12px;gap:4px}#how p{font-size:14.5px;line-height:1.25}#how h3{font-size:16px}.foes{font-size:13.5px;padding:5px;gap:3px 10px}.foes img{height:28px;margin-bottom:0}}
 .stamp{margin:0;font-size:13px;color:#cfe3ff;opacity:.85}
 /* call in a recruit: the button during play, then the screen. --u is one pixel of a 1560 by 720 drawing */
-#call{position:absolute;z-index:2;left:50%;bottom:max(4px,var(--ib));transform:translateX(-50%) scale(.74);transform-origin:50% 100%;opacity:.6;min-height:46px;padding:5px 18px 6px;border-radius:14px;background:#0a0f2ce0;border:3px solid #ffe14a;box-shadow:0 0 12px 2px #ffe14a99;color:#ffe14a;font:italic 900 17px/1.1 Archivo,system-ui,sans-serif;touch-action:none;white-space:nowrap}
-#call.new{animation:call-in 2.4s both}@keyframes call-in{0%{transform:translate(-50%,-4cqh) scale(.6);opacity:0}8%,24%,40%{transform:translate(-50%,-4cqh) scale(1.25);opacity:1}16%,32%{transform:translate(-50%,-4cqh) scale(1.15);opacity:1}72%{transform:translate(-50%,-4cqh) scale(1.2);opacity:1}100%{transform:translateX(-50%) scale(.74);opacity:.6}}
-#call b{display:block;font-weight:900}#call span{font-size:13.5px;color:#fff}
+#call{position:absolute;z-index:2;left:50%;bottom:max(6px,var(--ib));transform:translateX(-50%);transform-origin:50% 100%;min-height:52px;padding:6px 22px 7px;border-radius:16px;background:#0a0f2cf2;border:3px solid #ffe14a;box-shadow:0 0 12px 2px #ffe14a99;color:#ffe14a;font:italic 900 22px/1.1 Archivo,system-ui,sans-serif;touch-action:none;white-space:nowrap;animation:call-pulse .9s ease-in-out infinite}
+@keyframes call-pulse{50%{transform:translateX(-50%) scale(1.12);box-shadow:0 0 26px 9px #ffe14acc}}
+#call.new{animation:call-in 2.4s both,call-pulse .9s ease-in-out 2.4s infinite}@keyframes call-in{0%{transform:translate(-50%,-4cqh) scale(.6);opacity:0}8%,24%,40%{transform:translate(-50%,-4cqh) scale(1.3);opacity:1}16%,32%{transform:translate(-50%,-4cqh) scale(1.2);opacity:1}72%{transform:translate(-50%,-4cqh) scale(1.25);opacity:1}100%{transform:translateX(-50%) scale(1);opacity:1}}
+#call b{display:block;font-weight:900}#call span{font-size:15px;color:#fff}
 #panel:has(#recruits:not([hidden])){background:linear-gradient(#0a1036,#0a1036 11%,#0a1036e0 18%)}
 #recruits{--u:min((100cqw - var(--il) - var(--ir) - 8px)/1560,(100cqh - 6px)/720);margin:auto;width:calc(1520*var(--u));display:grid;gap:calc(12*var(--u));font-family:Archivo,system-ui,sans-serif;font-style:italic;text-align:center}
 #recruits h2{font:italic 900 calc(46*var(--u))/1.2 Archivo,system-ui,sans-serif;color:#fff;margin:0}
@@ -382,6 +389,7 @@ function burst(x, y, colours, n = 9) {
       rot: a, spin: (Math.random() - .5) * 18, t: 0, life: .28 + Math.random() * .2, colour: colours[i % colours.length]});
   }
 }
+let showCalls = true, showHits = true;      // Settings: Announcements and Hit Messages
 const say = (text, x, y, colour = '#fff', size = 46) => state.words.push({text, x, y, t: 0, colour, size});
 // His body in three boxes (left, right, bottom, top, measured from his feet): body, head, hat. In the air he tucks his feet up.
 const BODY = [[-72, 70, 0, 230], [-64, 112, 205, 320], [-98, 96, 310, 372]], DUCKED = [[-78, 80, 0, 150], [-40, 128, 85, 190], [-74, 104, 185, 248]];
@@ -749,7 +757,7 @@ function step(dt) {
     }
     if (windy() && r.d > 0 && !r.blown && !r.sneak && r.t < r.time / 2 && r.x > h.x + 260) { r.blown = true; r.spent = 'wind'; r.t = r.time - r.t; say('Blown Back!', r.x, r.y - 60, '#bdf1ff'); }
     const trick = q => { if (r.d < 0) r.trick ??= {x: q.x, y: q.y - 150}; };
-    if (r.trick && !r.turn && !r.praised && r.t >= .15) { r.praised = true; say('Trick Shot!', r.trick.x, r.trick.y, '#ff8df5', 50); }
+    if (r.trick && !r.praised && r.t >= .15) { r.praised = true; say('Trick Shot!', r.trick.x, r.trick.y, '#ff8df5', 50); }
     r.trail.push({x: r.x, y: r.y}); if (r.trail.length > 16) r.trail.shift();
     for (const f of s.foes) if (!f.gone && touches(r, T.boomerang.radius, f)) {
       f.gone = true; burst(f.x, f.y, FIRE, 12); score(T.foes[f.kind].points, f.x, f.y - 50); trick(f);
@@ -1407,16 +1415,19 @@ function drawHero() {
   g.save(); g.translate(0, 68 * d); drawBody(skin); g.restore();
   g.save(); g.translate(34 * d, 98 * d); drawHead(skin); g.restore();
   }
-  // Throwing arm: straight out, holding the back end of the boomerang with its other point facing forward
-  const ax = low ? (back ? -26 : 8) : back ? -22 : 20, ay = low ? (back ? -90 : -76) : -153;
-  shoulder(ax + (back ? 24 : -24), ay - 1);
-  g.save(); g.translate(ax, ay); if (back) g.scale(-1, 1); g.rotate(-.14 - swing * .9 + reach * .2);
-  g.lineCap = 'round'; for (const [w, c] of [[36, INK], [26, '#e8352e']]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.moveTo(-18, 0); g.lineTo(36, 0); g.stroke(); }
+  // Throwing arm. The boomerang is held by the foot of one arm, upright, the other arm level and pointing forward.
+  // A throw lifts the elbow, then snaps it down.
+  const t = h.throwT, ease = k => smooth(Math.max(0, Math.min(1, k)));
+  const ang = t < .07 ? lerp(-.05, -.85, ease(t / .07)) : t < .17 ? lerp(-.85, .55, ease((t - .07) / .1)) : t < .32 ? lerp(.55, -.05, ease((t - .17) / .15)) : -.05;
+  const up = t < .07 ? 20 * ease(t / .07) : t < .17 ? lerp(20, -4, ease((t - .07) / .1)) : t < .32 ? lerp(-4, 0, ease((t - .17) / .15)) : 0;
+  const ax = low ? (back ? -26 : 8) : back ? -22 : 20, ay = low ? (back ? -90 : -76) : -150;
+  shoulder(ax + (back ? 24 : -24), ay - 4 - up);
+  g.save(); g.translate(ax, ay - up); if (back) g.scale(-1, 1); g.rotate(ang + reach * .2);
+  g.lineCap = 'round'; for (const [w, c] of [[36, INK], [26, '#e8352e']]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.moveTo(-18, 0); g.lineTo(44, 0); g.stroke(); }
   g.fillStyle = '#fff'; g.fillRect(-4, -13, 6, 26); g.fillRect(10, -13, 6, 26);                   // the sleeve's two rings
-  if (!state.rang && !pull) drawBoomerang(92, -4, -.08, .9);
-  round(g, 38, -14, 28, 28, 12, skin);
-  for (const [u, v] of [[62, -10], [64, 0], [62, 10]]) { nail(u - 3, v, 17, 3); dots(['11'], u + 3, v - 2); }
-  g.restore();
+  if (!state.rang && !pull) drawBoomerang(74, -32, -Math.PI / 4, .9);
+  round(g, 46, -14, 28, 28, 12, skin);
+  for (const [u, v] of [[68, -9], [71, 1], [68, 11]]) { nail(u - 3, v, 16, 3); dots(['11'], u + 3, v - 2); }
   g.restore();
 }
 
@@ -1442,7 +1453,7 @@ function drawBoss(b) {
       for (const [u, v] of [[-3, 0], [3, 0], [0, -3], [0, 3]]) stamp(e, x + u, b.y + v, undefined, z); stamp(pinkArt(head), x, b.y, undefined, z);
     });
     if (b.power) b.power.forEach((q, i) => { if (q >= 1) outlined(PINK_HOW[i], i === 2 ? Math.min(W - 145, b.x + 190) : b.x + [-300, -265][i], b.y + [-75, -190, -215][i], 32, '#ff9df0'); });
-    if (b.act && (b.warn || b.actT < .5)) outlined(b.act.name, Math.min(W - 190, b.x - (b.B.feet ? 10 : 40)), y < 110 ? y + 54 : Math.max(97, y - 34), 43 * Math.min(1, .6 + (b.act.warn - b.warn) * 4), '#ffe11a');
+    if (showCalls && b.act && (b.warn || b.actT < .5)) outlined(b.act.name, Math.min(W - 190, b.x - (b.B.feet ? 10 : 40)), y < 110 ? y + 54 : Math.max(97, y - 34), 43 * Math.min(1, .6 + (b.act.warn - b.warn) * 4), '#ffe11a');
     if (windy()) { g.fillStyle = '#fff'; for (let i = 0; i < 26; i++) { const t = (state.time * 1.5 + i * .381) % 1, n = 50 + i % 4 * 30; g.globalAlpha = Math.min(1, t * 5, (1 - t) * 2.5) * .8; g.fillRect(grid(lerp(b.x - 110, state.hero.x + 120, t)), grid(190 + i * 67 % 390 + 14 * Math.sin(t * 7 + i)), n, 5); } g.globalAlpha = 1; } }
 }
 // A recruit: in his jersey and hat, turned round to face the enemy, with a thin white edge
@@ -1538,12 +1549,13 @@ function draw() {
     const i = q.sp === 0 ? CARD[0] : q.sp === 1 ? SPRITES.slab : SPRITES.ray[q.hue]; g.save(); g.translate(q.x, q.y); if (q.sp === 1) g.rotate((q.t * 14 | 0) * Math.PI / 4); stamp(rim(i, '#fff'), 0, 0, undefined, q.sp ? PX : 4); stamp(i, 0, 0, undefined, q.sp ? PX : 4); g.restore();
   }
   for (const b of s.shots) {
-    if (b.kind === 'scream') {                          // sound waves in foil colours
-      g.save(); g.translate(b.x, b.y); g.rotate(b.tilt); g.lineCap = 'butt'; for (let i = 0; i < 4; i++) { const n = 16 + i * 11; for (const [w, c] of [[11, INK], [7, RAINBOW[(i + b.hue * 2 + (state.time * 16 | 0)) % 7]]]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.ellipse(26 - i * 15, 0, n * .5, n, 0, Math.PI * .6, Math.PI * 1.4); g.stroke(); } } g.restore(); continue;
+    if (b.kind === 'scream') {                          // sound waves in foil colours: light, so you can see through them
+      const pulse = .5 + .18 * Math.sin(state.time * 14 + b.hue * 2); g.save(); g.translate(b.x, b.y); g.rotate(b.tilt); g.lineCap = 'round'; for (let i = 0; i < 4; i++) { const n = 16 + i * 11; for (const [w, c, o] of [[20, RAINBOW[(i + b.hue * 2 + (state.time * 16 | 0)) % 7], .45], [8, RAINBOW[(i + b.hue * 2 + (state.time * 16 | 0)) % 7], 1], [3, '#fff', .9]]) { g.globalAlpha = pulse * o; g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.ellipse(26 - i * 15, 0, n * .5, n, 0, Math.PI * .6, Math.PI * 1.4); g.stroke(); } } g.restore(); continue;
     }
+    if (b.kind === 'ray') { const pulse = Math.sin(state.time * 13 + b.hue * 2); g.globalAlpha = .22; stamp(SPRITES.ray[b.hue], b.x, b.y, undefined, PX * (1.5 + .15 * pulse)); g.globalAlpha = .58 + .16 * pulse; stamp(SPRITES.ray[b.hue], b.x, b.y); g.globalAlpha = 1; continue; }
     if (b.kind === 'slab') { g.save(); g.translate(b.x, b.y); g.rotate((b.t * 14 | 0) * Math.PI / 4); stamp(SPRITES.slab, 0, 0); g.restore(); continue; }
     if (b.kind === 'card') { stamp(CARD[0], b.x, b.y + 4 * Math.sin(b.t * 9), undefined, 4); continue; }      // face on, so you can see what it is
-    if (b.kind !== 'missile') { stamp(b.kind === 'ray' ? SPRITES.ray[b.hue] : SPRITES[b.kind], b.x, b.y); continue; }
+    if (b.kind !== 'missile') { stamp(SPRITES[b.kind], b.x, b.y); continue; }
     for (let i = 1; i < 5 && i * .045 < b.t; i++) { const d = 45 + i * 24, z = 10 + i * 5; g.globalAlpha = .75 - i * .15; g.fillStyle = '#fff'; g.fillRect(grid(b.x + d * Math.cos(b.tilt) - z / 2), grid(b.y + d * Math.sin(b.tilt) - z / 2), z, z); } g.globalAlpha = 1;
     g.save(); g.translate(b.x, b.y); g.rotate(b.tilt); stamp(SPRITES.big[s.time * 16 & 1], 0, 0); g.restore();
   }
@@ -1556,7 +1568,7 @@ function draw() {
 
   g.globalAlpha = .9; for (const c of s.cards) if (c.t >= 0) stamp(CARD[[0, 1, 2, 1][(c.t * 9 + c.spin | 0) % 4]], c.x, c.y, undefined, 3); g.globalAlpha = 1;
 
-  for (const w of s.words) { const m = w.size < 40 ? 270 : 150; outlined(w.text, Math.max(m, Math.min(W - m, w.x)), w.y, w.size, w.colour); }
+  for (const w of showHits ? s.words : []) { const m = w.size < 40 ? 270 : 150; outlined(w.text, Math.max(m, Math.min(W - m, w.x)), w.y, w.size, w.colour); }
   if (s.mode === 'play' && !touch && !capturing() && $('call').hidden) outlined('On Your Keyboard:  ← → Move   ↑ Jump   ↓ Crouch   S Stomp   Q W E A D Z X C Throw', W / 2, 694, 26, '#fff');
   if (s.mode !== 'start') {
     const points = 'Card Points ', count = `${Math.ceil(s.score)}`, two = on('double'); g.font = 'italic 900 39px Archivo,sans-serif';      // 39 is about 18 on a phone
@@ -1587,10 +1599,10 @@ function draw() {
     const near = s.foes.filter(f => f.power && f.x < W - 60 && f.x > 0), f = near.find(q => takeable(q)) || near[0], now = f && takeable(f), P = f && POWERS[f.kind];
     const pinks = s.boss?.phase === 'fight' && s.boss.power ? s.boss.power.filter(q => q >= 1).length : 0, warn = !s.lost && !f && pinks;
     const text = s.lost ? s.lost.text : f ? P.call : warn ? (pinks === 3 ? 'Synchro Scream Coming!' : 'Hit The Pink Heads Before All 3 Turn Pink!') : '', size = s.lost ? 40 : now ? 44 : 34;
-    if (text) { g.font = `italic 900 ${size}px Archivo,sans-serif`; const half = g.measureText(text).width / 2; outlined(text, W / 2 + 24, 650, size, s.lost ? '#fff' : warn ? '#ffb8e4' : now ? P.colour : '#dfe5f2');
-      if (!warn) stamp(BADGE[s.lost ? Object.values(POWERS).find(q => q.lost === s.lost.text).id : P.id], W / 2 - half - 16, 650, undefined, 2.8); }
+    if (text && showCalls) { g.font = `italic 900 ${size}px Archivo,sans-serif`; const half = g.measureText(text).width / 2, ly = $('call').hidden ? 650 : 106; outlined(text, W / 2 + 24, ly, size, s.lost ? '#fff' : warn ? '#ffb8e4' : now ? P.colour : '#dfe5f2');
+      if (!warn) stamp(BADGE[s.lost ? Object.values(POWERS).find(q => q.lost === s.lost.text).id : P.id], W / 2 - half - 16, ly, undefined, 2.8); }
   }
-  if (s.banner && s.rescue < 0 && s.ko < 0) outlined(s.banner.text, W / 2, 180, (s.banner.size || 76) * Math.min(1, .5 + (s.banner.t - (s.banner.t0 ??= s.banner.t)) * 4), s.banner.colour);
+  if (showCalls && s.banner && s.rescue < 0 && s.ko < 0) outlined(s.banner.text, W / 2, 180, (s.banner.size || 76) * Math.min(1, .5 + (s.banner.t - (s.banner.t0 ??= s.banner.t)) * 4), s.banner.colour);
   // How to beat the shell, and the wind, until he has done it once
   if (!s.shellTrick && !s.banner && s.rescue < 0 && s.ko < 0 && s.boss?.phase === 'fight' && s.boss.act?.shell) outlined(s.boss.shot ? 'Jump On Top And Stomp!' : 'Run Up And Stomp To Kick It!', W / 2 - 130, 160, 42, '#fff');
   if (!s.trick && !s.banner && s.rescue < 0 && s.ko < 0 && s.boss?.phase === 'fight' && s.boss.act?.wind) outlined((s.boss.lure || 0) < .9 ? 'Crouch To Draw It In' : 'Run Under It And Throw Up!', (s.boss.lure || 0) < .9 ? 400 : Math.min(W - 275, s.boss.x + 470), 160, 42, '#fff');
@@ -1665,6 +1677,7 @@ function padEnd(e) {
 pad.addEventListener('pointerdown', e => { e.preventDefault(); clearTimeout(padTap); padPointer = e.pointerId; pad.setPointerCapture(e.pointerId); padTap = setTimeout(padStomp, 70); padMove(e); });
 pad.addEventListener('pointermove', e => { if (e.pointerId === padPointer) padMove(e); });
 for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) pad.addEventListener(t, padEnd);
+for (const c of [pad, throws]) { c.addEventListener('pointerdown', () => c.classList.add('held')); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) c.addEventListener(t, () => c.classList.remove('held')); }
 
 // Right thumb: a matching circle. Touch or slide to any of eight directions to throw that way.
 let aimPointer = null, aimed = null;
@@ -1750,15 +1763,16 @@ $('levels').innerHTML = `<div class="cols"><div><h2 id="levels-title">CHOOSE YOU
   <div class="pick">${Object.entries(LEVELS).map(([k, l]) => neon(`data-level="${k}"`, l.name)).join('')}</div><p id="level-note"></p></div>
   <div><div class="signs">${SIGN_SWITCH}</div></div></div><div class="last"><button id="levels-back">Back</button><button id="levels-go" class="neon" aria-label="Start Game"><img alt="" src="${$('go-start').src}"></button></div>`;
 // Settings, opened from the pause screen. Remembered on this phone.
-const SETTINGS = {strength: ['CONTROLLER VISIBILITY', {faint: 'Faint', medium: 'Medium', strong: 'Strong'}], labels: ['LABELS AND ARROWS', {on: 'On', off: 'Off'}], rang: ['BOOMERANG ICON', {on: 'On', off: 'Off'}], colour: ['CONTROLLER COLOUR', {yellow: 'Yellow', blue: 'Blue'}]};
-const chosen = {strength: 'medium', labels: 'on', rang: 'off', colour: 'yellow'}; try { Object.assign(chosen, JSON.parse(localStorage.getItem('bb-settings'))); } catch {}
-$('settings').innerHTML = `<h2 id="settings-title">SETTINGS</h2><div class="cols">${Object.entries(SETTINGS).map(([k, [title, o]]) =>
-  `<div class="signs ours${k === 'strength' ? ' three' : ''}"><span>${title}</span>${Object.entries(o).map(([v, t]) => neon(`data-set="${k}" data-to="${v}"`, t)).join('')}</div>`).join('')}<div class="signs">${SIGN_SWITCH}</div></div><button id="settings-back">Back</button><p class="stamp">Version: 2 Jan 2027, 07:39 (Japan)</p>`;
+const SETTING_ORDER = ['strength', 'labels', 'colour', 'style', 'rang', 'words', 'points'];
+const SETTINGS = {strength: ['CONTROLLER VISIBILITY', {faint: 'Faint', medium: 'Medium', strong: 'Strong', touch: 'Only When Touched'}], labels: ['LABELS AND ARROWS', {on: 'On', off: 'Off'}], rang: ['BOOMERANG ICON', {on: 'On', off: 'Off'}], colour: ['CONTROLLER COLOUR', {yellow: 'Yellow', blue: 'Blue'}], style: ['CONTROLLER STYLE', {circles: 'Circles', arrows: 'Arrows Only'}], words: ['ANNOUNCEMENTS', {on: 'On', off: 'Off'}], points: ['HIT MESSAGES', {on: 'On', off: 'Off'}]};
+const chosen = {strength: 'medium', labels: 'on', rang: 'off', colour: 'yellow', style: 'circles', words: 'on', points: 'on'}; try { Object.assign(chosen, JSON.parse(localStorage.getItem('bb-settings'))); } catch {}
+$('settings').innerHTML = `<h2 id="settings-title">SETTINGS</h2><div class="cols">${SETTING_ORDER.map(k => [k, SETTINGS[k]]).map(([k, [title, o]]) =>
+  `<div class="signs ours${k === 'strength' ? ' four' : ''}"><span>${title}</span>${Object.entries(o).map(([v, t]) => neon(`data-set="${k}" data-to="${v}"`, t)).join('')}</div>`).join('')}<div class="signs">${SIGN_SWITCH}</div></div><button id="settings-back">Back</button><p class="stamp">Version: 2 Jan 2027, 07:47 (Japan)</p>`;
 function showSettings() {
   for (const v of ['faint', 'strong']) stage.classList.toggle(v, chosen.strength === v);
-  stage.classList.toggle('blue', chosen.colour === 'blue'); stage.classList.toggle('nolabels', chosen.labels === 'off'); stage.classList.toggle('showrang', chosen.rang === 'on');
+  stage.classList.toggle('blue', chosen.colour === 'blue'); stage.classList.toggle('ontouch', chosen.strength === 'touch'); stage.classList.toggle('bare', chosen.style === 'arrows'); showCalls = chosen.words !== 'off'; showHits = chosen.points !== 'off'; stage.classList.toggle('nolabels', chosen.labels === 'off'); stage.classList.toggle('showrang', chosen.rang === 'on');
   for (const b of document.querySelectorAll('[data-set]')) b.setAttribute('aria-pressed', chosen[b.dataset.set] === b.dataset.to);
-  for (const b of document.querySelectorAll('#settings .ours')) b.hidden = !touch;      // a computer has no thumb circles
+  for (const b of document.querySelectorAll('#settings .ours')) b.hidden = !touch && !['words', 'points'].includes(b.querySelector('[data-set]').dataset.set);      // a computer has no thumb circles
 }
 for (const b of document.querySelectorAll('[data-set]')) b.addEventListener('click', () => { chosen[b.dataset.set] = b.dataset.to; try { localStorage.setItem('bb-settings', JSON.stringify(chosen)); } catch {} showSettings(); });
 $('settings-open').addEventListener('click', () => { showSettings(); showView('settings'); }); $('settings-back').addEventListener('click', () => showView('card')); showSettings();
