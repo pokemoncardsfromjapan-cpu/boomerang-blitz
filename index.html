@@ -514,7 +514,7 @@ const BOSSES = [
       b.frame = b.guard ? 3 : b.act && !b.act.shell && (b.warn || b.actT < .25) ? 2 : state.time * 3 & 1;
       if (b.phase === 'fight' && !b.guard) b.x = 1040 + 50 * Math.sin((b.sway = (b.sway || 0) + dt) * .9);
     }},
-  {name: 'dragon', names: ['Tridragon', 'Silvagron', 'Goldragon', 'Holodragon'], x: 1010, w: 280, h: 400, top: 268, feet: 245, more: 5, prize: 150,
+  {name: 'dragon', names: ['Tridragon', 'Silvagron', 'Goldragon', 'Holodragon'], x: 1010, w: 280, h: 400, top: 300, feet: 245, more: 5, prize: 150,
     attacks: [
       {name: 'Card Shot!', warn: .7, at: [0, .9, 1.8], lasts: 2, rest: 1, heads: [0, 2, 1], go: (b, i) => headShot(b, [0, 2, 1][i], [LOW, HIGH, MID][i], 400)},
       // One head sweeps from high to low: crouch, then jump
@@ -839,12 +839,12 @@ SPRITES.heliBack = SPRITES.heli.map(flip);
 // The truck's missile: fat and white with a big red nose, so it can't be mistaken for the green launcher.
 SPRITES.big = [0, 1].map(k => sprite(20, 9, [[RD, 0, 4, 1, 1], [RD, 1, 3, 1, 3], [RD, 2, 2, 3, 5], [WH, 5, 2, 8, 5], [GY, 5, 6, 8, 1], [RD, 7, 2, 1, 5], [RD, 11, 1, 3, 7], [RD, 12, 0, 2, 9], ['#ffd54a', 14, 3, k ? 5 : 3, 3], ['#ff7a2f', 14, 2, 2, 1], ['#ff7a2f', 14, 6, 2, 1], ['#ff7a2f', k ? 18 : 16, 4, 1, 1]]));
 const HOLO = ['#58e0ea', '#ff86cf', '#ffdf5a'];
-/* ---------- Boss art: drawn big and smooth, then sampled down to small hard-edged pixels ---------- */
-const BPX = 2.5, LINE = '#1d2257';
+/* ---------- Boss art: drawn big, then sampled down to the same chunky pixels as Canuckosaurus ---------- */
+const BPX = 5, LINE = '#1d2257';
 function bossArt(w, h, draw) {                          // w, h in game pixels; the middle is 0, 0
   const k = 2, big = document.createElement('canvas'); big.width = w * k; big.height = h * k; const x = big.getContext('2d'); x.scale(k, k); x.translate(w / 2, h / 2); x.lineJoin = x.lineCap = 'round'; draw(x);
   const c = document.createElement('canvas'); c.width = w / BPX; c.height = h / BPX; const q = c.getContext('2d'), from = x.getImageData(0, 0, big.width, big.height).data, im = q.createImageData(c.width, c.height);
-  for (let j = 0; j < c.height; j++) for (let i = 0; i < c.width; i++) { const s = ((j + .5) * BPX * k | 0) * big.width * 4 + ((i + .5) * BPX * k | 0) * 4, d = (j * c.width + i) * 4; const grey = from[s] * .3 + from[s + 1] * .59 + from[s + 2] * .11; for (let n = 0; n < 3; n++) im.data[d + n] = lerp(from[s + n], grey, .3) * .94;      // calmer than full strength
+  for (let j = 0; j < c.height; j++) for (let i = 0; i < c.width; i++) { const s = ((j + .5) * BPX * k | 0) * big.width * 4 + ((i + .5) * BPX * k | 0) * 4, d = (j * c.width + i) * 4; for (let n = 0; n < 3; n++) im.data[d + n] = from[s + n];
      im.data[d + 3] = from[s + 3] > 127 ? 255 : 0; }
   q.putImageData(im, 0, 0); return c;
 }
@@ -862,126 +862,134 @@ function tube(x, [a, b, c, d], w0, w1, fill, line = 6, stripe) {
   for (const [extra, f] of [[line, LINE], [0, fill]]) { x.fillStyle = f; for (let i = 0; i <= 60; i++) { const t = i / 60, [p, q] = at(t); x.beginPath(); x.arc(p, q, lerp(w0, w1, t) / 2 + extra, 0, 7); x.fill(); } }
   if (stripe) for (let i = 1; i < 11; i++) { const t = i / 11, [p, q] = at(t), [p2, q2] = at(t + .01), n = Math.atan2(q2 - q, p2 - p) - Math.PI / 2, r = lerp(w0, w1, t) / 2; x.save(); x.translate(p + Math.cos(n) * r * .55, q + Math.sin(n) * r * .55); x.rotate(n); x.fillStyle = stripe; x.beginPath(); x.ellipse(0, 0, r * .42, r * .26, 0, 0, 7); x.fill(); x.restore(); }
 }
-// Cartoon eye looking left. lid = how far the cross eyelid comes down
 let eyes = '', dressed = false;      // eyes: 'mark' paints them pink so a recolour can leave them alone, 'shut' is asleep
-function eye(x, a, b, w, h, iris, skin, lid = .3, tilt = .25) {
-  if (eyes === 'mark') { blob(x, a, b, w + 3, h + 3, '#ff00ff'); return; }
-  if (eyes === 'shut') { blob(x, a, b, w + 2, h * .8, skin); wire(x, `M${a - w} ${b}Q${a} ${b + h * .75} ${a + w} ${b}`, LINE, 7); return; }
-  x.save(); x.translate(a, b); const e = new Path2D(); e.ellipse(0, 0, w, h, 0, 0, 7); x.fillStyle = '#f4f8ff'; x.fill(e); x.save(); x.clip(e);
-  blob(x, -w * .22, h * .1, w * .72, h * .78, iris); blob(x, -w * .28, h * .12, w * .42, h * .52, LINE); blob(x, -w * .5, -h * .18, w * .24, h * .22, '#fff'); blob(x, w * .05, h * .45, w * .13, h * .12, '#fff');
-  x.rotate(-tilt); x.fillStyle = skin; x.fillRect(-w * 2, -h * 2.2, w * 4, h * (1.2 + lid * 1.1)); x.fillStyle = LINE; x.fillRect(-w * 2, -h * (1 - lid * 1.1), w * 4, 5); x.restore();
-  x.lineWidth = 5; x.strokeStyle = LINE; x.stroke(e); x.restore();
-}
 
 // His Mountie hat, for recruits
 const bossHat = (x, a, b, k, turn) => { x.save(); x.translate(a, b); x.rotate(turn); x.scale(k, k);
   part(x, 'M-36 0L-28 -46L-4 -55L12 -44L30 -53L38 0Z', '#cf9a60', 7); x.fillStyle = '#3d2110'; x.fillRect(-34, -15, 70, 14); x.beginPath(); x.roundRect(-80, -5, 160, 19, 9); x.fillStyle = '#cf9a60'; x.fill(); x.lineWidth = 7; x.strokeStyle = LINE; x.stroke(); x.restore(); };
 const JERSEY = '#e8352e', BAND = '#26347f';
-// ---- Boss 1: the butterfly. Three frames: wings up, halfway, down
-const butterflyAt = f => bossArt(520, 440, x => { const flap = [0, .42, .9][f];
+// A beast's eye: slanted, glowing, with a slit pupil under a heavy brow. Faces left
+function glare(x, a, b, w, h, c, skin) {
+  const q = `M${a - w} ${b + h * .5}L${a + w * .9} ${b - h}L${a + w} ${b + h * .35}L${a + w * .1} ${b + h}Z`;
+  if (eyes === 'mark') { const p = new Path2D(q); x.fillStyle = x.strokeStyle = '#ff00ff'; x.lineWidth = 4; x.fill(p); return; }
+  if (eyes === 'shut') { part(x, q, skin, 0); wire(x, `M${a - w} ${b + h * .2}L${a} ${b + h * .8}L${a + w} ${b + h * .1}`, LINE, 7); return; }
+  part(x, q, c, 5, () => { if (w > 18) { x.fillStyle = LINE; x.fillRect(a - w * .25, b - h, 7, h * 2.2); } });
+  wire(x, `M${a - w - 9} ${b + h * .1}L${a + w + 6} ${b - h - 7}`, LINE, 12);
+}
+// Teeth and claws: a row of triangles. h below zero points up
+const fangs = (x, list, w, h, c = '#fff3cf') => { for (const [a, b] of list) part(x, `M${a - w / 2} ${b}L${a + w / 2} ${b}L${a} ${b + h}Z`, c, 4); };
+// ---- Boss 1: the butterfly. Torn wings with glaring eyespots, hooked jaws and a stinger. Three frames: wings up, halfway, down
+const butterflyAt = f => bossArt(570, 440, x => { const flap = [0, .42, .9][f];
   x.translate(-10, 20);
-  const rim = '#4a35a8', blue = '#2f86f5', sky = '#74ccff', pink = '#ff7cc4', pale = '#ffc4e6';
-  const wing = (fore, hind, near) => {
-    const s = near ? 1 : -1;
-    x.save(); x.translate(near ? 6 : -10, -4); x.rotate(s * flap); x.scale(near ? 1 : .8, 1);
-    x.save(); x.rotate(-s * flap * .35);
-    part(x, hind, rim, 6, () => { x.save(); x.translate(s * 8, 5); x.scale(.82, .82); part(x, hind, pink, 0); x.scale(.72, .72); part(x, hind, pale, 0); x.restore(); for (const [a, b, r] of [[138, 62, 8], [126, 96, 8], [98, 116, 7]]) blob(x, s * a, b, r, r, sky); });
-    x.restore();
-    part(x, fore, rim, 6, () => {
-      x.save(); x.translate(s * 7, -8); x.scale(.85, .85); part(x, fore, blue, 0); x.translate(s * 2, -4); x.scale(.68, .68); part(x, fore, sky, 0); x.restore();
-      for (const d of [`M0 0 L${s * 150} -165`, `M0 0 L${s * 185} -110`, `M0 0 L${s * 160} -50`]) wire(x, d, rim, 5);
-      for (const [a, b, r] of [[176, -150, 9], [184, -118, 8], [172, -86, 8], [152, -56, 7], [140, -172, 8]]) blob(x, s * a, b, r, r, pale);
-      blob(x, s * 112, -112, 21, 21, rim); blob(x, s * 112, -112, 15, 15, pink); blob(x, s * 107, -117, 6, 6, pale);
-    });
+  const rim = '#34323c', blue = '#66616b', pink = '#8c8288', hide = '#56525d', dark = '#37343f', ruff = '#a39a9c', horn = '#e6dcc0', RED = eyes === 'mark' ? '#ff00ff' : '#ff2d20';
+  const fore = s => `M0 -2L${s * 26} -74L${s * 88} -158L${s * 206} -204L${s * 184} -152L${s * 210} -118L${s * 172} -100L${s * 184} -58L${s * 130} -52L${s * 110} -14L${s * 50} 10Z`;
+  const hind = s => `M0 0L${s * 88} -14L${s * 170} 28L${s * 140} 54L${s * 164} 96L${s * 122} 92L${s * 120} 158L${s * 88} 116L${s * 44} 84Z`;
+  const wing = near => {
+    const s = near ? 1 : -1; x.save(); x.translate(near ? 6 : -10, -4); x.rotate(s * flap); x.scale(near ? 1 : .8, 1);
+    x.save(); x.rotate(-s * flap * .35); part(x, hind(s), rim, 8, () => { x.save(); x.translate(s * 4, 4); x.scale(.8, .8); part(x, hind(s), pink, 0); x.restore(); wire(x, `M0 0L${s * 160} 90`, rim, 8); wire(x, `M0 0L${s * 116} 150`, rim, 8); }); x.restore();
+    part(x, fore(s), rim, 8, () => { x.save(); x.translate(s * 5, -6); x.scale(.82, .82); part(x, fore(s), blue, 0); x.restore();
+      wire(x, `M0 0L${s * 200} -200`, rim, 9); wire(x, `M0 0L${s * 200} -116`, rim, 9);
+      // the eyespot: an angry eye
+      part(x, `M${s * 92} -126L${s * 150} -124L${s * 138} -88L${s * 104} -84Z`, '#a3211f', 7); part(x, `M${s * 110} -116L${s * 134} -116L${s * 128} -98L${s * 114} -96Z`, RED, 0); });
     x.restore();
   };
-  const fore = s => `M0 -2C${s * 12} -80 ${s * 70} -180 ${s * 165} -190C${s * 212} -186 ${s * 200} -110 ${s * 160} -52C${s * 125} -8 ${s * 50} 14 0 -2Z`;
-  const hind = s => `M0 0C${s * 50} -12 ${s * 135} 0 ${s * 158} 50C${s * 166} 84 ${s * 140} 102 ${s * 124} 112C${s * 128} 134 ${s * 120} 160 ${s * 108} 166C${s * 98} 156 ${s * 100} 136 ${s * 92} 126C${s * 50} 122 ${s * 14} 60 0 0Z`;
-  wing(fore(-1), hind(-1), false); wing(fore(1), hind(1), true);
-  const fur = '#a98bf0', furDark = '#7c5cd0', fluff = '#efe6ff';
-  part(x, 'M-22 -4C4 -26 36 -6 48 32C60 66 66 96 56 112C38 112 12 88 -4 58C-20 34 -32 10 -22 -4Z', dressed ? JERSEY : fur, 6, () => { if (dressed) { wire(x, 'M-8 74C18 70 44 54 62 34', '#fff', 22); wire(x, 'M-8 74C18 70 44 54 62 34', BAND, 8); part(x, 'M6 120C10 96 40 92 74 70L90 140Z', fur, 5); return; } for (const d of ['M-10 42C8 40 28 30 40 14', 'M4 66C22 62 40 52 52 38', 'M22 88C36 84 50 74 60 62']) wire(x, d, furDark, 9); });
-  for (const d of ['M-34 20L-52 44L-66 42', 'M-20 32L-32 60L-46 62', 'M-6 46L-12 74L-24 80']) wire(x, d, LINE, 7);
-  part(x, 'M-54 12C-66 2 -64 -14 -50 -18C-40 -34 -14 -34 -4 -20C14 -18 20 2 8 12C6 28 -14 34 -24 26C-36 34 -52 28 -54 12Z', fluff, 6);
-  for (const [d, a, b] of [['M-84 -66C-96 -104 -124 -118 -146 -108', -148, -104], ['M-52 -72C-46 -112 -24 -132 2 -126', 4, -122]]) { wire(x, d, LINE, 8); blob(x, a, b, 13, 13, LINE); blob(x, a, b, 8, 8, pink); }
-  part(x, 'M-116 -34C-118 -66 -92 -84 -64 -82C-34 -80 -16 -60 -18 -32C-20 -6 -42 10 -70 8C-98 8 -114 -8 -116 -34Z', fur, 6, () => { blob(x, -40, 4, 60, 22, furDark, -.3); blob(x, -88, -70, 20, 8, '#cdb8ff', -.4); });
-  eye(x, -96, -36, 15, 23, '#21b8c9', fur, .28, -.2); eye(x, -54, -36, 21, 25, '#21b8c9', fur, .28, .25);
-  blob(x, -30, -10, 9, 6, pink); wire(x, 'M-92 -8C-82 2 -66 2 -56 -8', LINE, 5); part(x, 'M-84 -3L-76 -1L-81 9Z', '#fff', 3); if (dressed) bossHat(x, -66, -74, .78, -.06);
+  wing(false); wing(true);
+  // tail, curled forward with a stinger
+  part(x, 'M-34 130L-84 158L-28 160Z', horn, 6);
+  part(x, 'M-6 20L44 20L74 62L72 112L40 150L-16 164L-38 146L-34 126L4 118L18 92L8 62Z', dressed ? JERSEY : hide, 8, () => { if (dressed) { wire(x, 'M0 74L84 66', '#fff', 24); wire(x, 'M0 74L84 66', BAND, 9); part(x, 'M-50 104L100 92L90 180L-60 180Z', hide, 0); wire(x, 'M14 132L36 158', dark, 13); return; } for (const d of ['M2 50L70 36', 'M12 84L84 82', 'M14 110L70 134', 'M-2 120L14 166']) wire(x, d, dark, 13); });
+  // hooked legs
+  for (const d of ['M-40 20L-78 50L-66 84', 'M-18 34L-46 74L-30 106']) { wire(x, d, LINE, 17); wire(x, d, hide, 7); }
+  // spiky ruff
+  part(x, 'M-58 22L-70 -2L-44 -14L-40 -42L-14 -30L10 -44L16 -18L40 -8L26 10L36 34L8 30L-8 52L-26 32L-50 44Z', ruff, 7);
+  // barbed feelers
+  for (const [a, b, c, d, e, q] of [[-84, -66, -112, -104, -150, -116], [-50, -72, -44, -118, -10, -148]]) { wire(x, `M${a} ${b}L${c} ${d}L${e} ${q}`, LINE, 12); for (const t of [.25, .6, 1]) { const u = lerp(c, e, t), v = lerp(d, q, t); wire(x, `M${u} ${v}L${u + 4} ${v - 17}`, LINE, 9); } }
+  // jaws, then the skull
+  part(x, 'M-64 4L-76 40L-104 56L-98 26L-92 2Z', horn, 6); part(x, 'M-106 -6L-142 10L-146 46L-122 30L-90 12Z', horn, 6);
+  part(x, 'M-124 -22L-112 -58L-74 -84L-26 -76L-4 -42L-14 -6L-50 14L-100 10Z', hide, 8, () => { part(x, 'M-130 20L-60 -10L0 -30L0 30Z', dark, 0); });
+  glare(x, -104, -30, 15, 17, RED, hide); glare(x, -48, -34, 27, 21, RED, hide);
+  if (dressed) bossHat(x, -58, -74, .8, -.06);
 });
 const BUTTERFLY = [0, 1, 2].map(butterflyAt);
 
-// ---- Boss 2: the turtle. Frames: stand, step, throw, hide
-const CARDS = [['#f5c33b', '#6ec6f5'], ['#f27fb8', '#fff2a8'], ['#5b8df0', '#ffb36b'], ['#9a78e8', '#9df0c8'], ['#f5c33b', '#ff9db0'], ['#45c4b0', '#fff2a8']];
-function tinyCard(x, a, b, turn, i, z = 1) {
-  const [edge, pic] = CARDS[i % CARDS.length]; x.save(); x.translate(a, b); x.rotate(turn); x.scale(z, z); x.beginPath(); x.roundRect(-27, -38, 54, 76, 6); x.fillStyle = edge; x.fill(); x.lineWidth = 5; x.strokeStyle = LINE; x.stroke();
-  x.fillStyle = '#fffbe8'; x.fillRect(-19, -30, 38, 60); x.fillStyle = pic; x.fillRect(-15, -24, 30, 27); blob(x, 0, -10, 7, 7, '#fff'); x.fillStyle = '#9aa3b5'; x.fillRect(-15, 9, 30, 4); x.fillRect(-15, 17, 20, 4); x.restore();
+// ---- Boss 2: the turtle. A snapping turtle on its hind legs: hooked beak, claws, and spikes on a shell of cards. Frames: stand, step, throw, hide
+const CARDS = [['#e0a92e', '#3f86d8'], ['#d0508c', '#f0d878'], ['#3f6fd0', '#e8893f'], ['#7f58c8', '#62c79a'], ['#e0a92e', '#d85a62'], ['#2f9d90', '#f0d878']];
+function tinyCard(x, a, b, i) {
+  const [edge, pic] = CARDS[i % CARDS.length]; x.save(); x.translate(a, b); x.fillStyle = LINE; x.fillRect(-27, -37, 54, 74); x.fillStyle = edge; x.fillRect(-22, -32, 44, 64); x.fillStyle = '#f6ecd0'; x.fillRect(-16, -26, 32, 52); x.fillStyle = pic; x.fillRect(-16, -26, 32, 28); x.fillStyle = '#8b90a8'; x.fillRect(-11, 10, 22, 6); x.restore();
 }
-// A domed shell tiled with overlapping cards, kept inside a clean outline. d = the dome's path
-function cardShell(x, d, cx, cy, turn, rows) {
-  part(x, d, '#3f9a5a', 7, () => { x.save(); x.translate(cx, cy); x.rotate(turn); let i = 0;
-    for (let r = 0; r <= rows; r++) for (let c = -4; c <= 4; c++) tinyCard(x, c * 52 + (r % 2 ? 26 : 0), (r - rows / 2) * 50, (c % 2 ? .05 : -.05), i++ + r, 1.04); x.restore(); });
-  const p = new Path2D(d); x.save(); x.clip(p); x.globalAlpha = .22; x.translate(-16, -18); x.lineWidth = 30; x.strokeStyle = '#1d2257'; const q = new Path2D(); q.addPath(p); x.translate(4, 2); x.stroke(q); x.restore(); x.lineWidth = 7; x.strokeStyle = LINE; x.stroke(p);
+// A shell tiled with cards. d = its outline, spikes = [foot, foot, tip] for each
+function cardShell(x, d, cx, cy, spikes) {
+  for (const [a, b, c, e, p, q] of spikes) part(x, `M${a} ${b}L${c} ${e}L${p} ${q}Z`, '#e9d9a4', 8);
+  part(x, d, '#2f6b3c', 9, () => { let i = 0; for (let r = -2; r <= 2; r++) for (let c = -3; c <= 3; c++) tinyCard(x, cx + c * 50 + (r % 2 ? 25 : 0), cy + r * 60, i++ + r + 2); });
+  const p = new Path2D(d); x.save(); x.clip(p); x.globalAlpha = .3; x.fillStyle = LINE; x.translate(0, 0); const q = new Path2D(); q.addPath(p, new DOMMatrix([1, 0, 0, 1, -26, -24])); q.rect(-400, -400, 800, 800); x.fill(q, 'evenodd'); x.restore(); x.lineWidth = 9; x.strokeStyle = LINE; x.stroke(p);
 }
-const turtleAt = f => bossArt(400, 400, x => {
+const turtleAt = f => bossArt(440, 440, x => {
   x.translate(0, 20);                                   // his feet sit at y 180 in the picture
-  const skin = '#93e657', dark = '#62bd3c', light = '#c8fa94', belly = '#fbf0b4', bellyDark = '#e5d17c';
-  const foot = (a, up, far) => part(x, `M${a} ${104 - up}C${a + 20} ${92 - up} ${a + 58} ${94 - up} ${a + 62} ${116 - up}L${a + 62} ${150 - up}C${a + 68} ${172 - up} ${a + 54} ${178 - up} ${a + 40} ${178 - up}L${a - 26} ${178 - up}C${a - 44} ${176 - up} ${a - 40} ${152 - up} ${a - 16} ${148 - up}L${a - 4} ${142 - up}Z`, far ? dark : skin, 6, () => { if (!far) blob(x, a + 58, 140 - up, 20, 50, dark); x.fillStyle = belly; for (const t of [-34, -16, 2]) { x.beginPath(); x.roundRect(a + t, 164 - up, 13, 18, 6); x.fill(); } });
-  if (f === 3) {                                        // tucked in: just the shell on the road, with eyes in the dark
-    cardShell(x, 'M-104 142C-112 40 -50 -34 40 -36C122 -34 166 50 160 148C90 166 -40 166 -104 142Z', 30, 60, .08, 5);
-    part(x, 'M-124 104C-132 40 -84 10 -34 22C10 34 20 96 8 150C-30 170 -110 166 -124 104Z', dark, 7, () => blob(x, -54, 96, 54, 56, '#173a2c'));
-    for (const a of [-82, -40]) { blob(x, a, 92, 15, 17, '#f4f8ff'); blob(x, a - 4, 94, 8, 11, LINE); x.fillStyle = '#173a2c'; x.save(); x.translate(a, 78); x.rotate(a < -50 ? .3 : -.3); x.fillRect(-24, -10, 48, 14); x.restore(); }
-    part(x, 'M-108 142C-50 158 90 160 164 146L160 164C90 180 -50 180 -104 162Z', belly, 6); return;
+  const skin = '#667f3c', dark = '#3f5529', light = '#8fa355', belly = '#b9a473', bellyDark = '#85714a', horn = '#fff3cf';
+  const leg = (a, up, far) => { x.save(); x.translate(a, -up); part(x, 'M-6 84L54 78L74 112L66 148L72 178L-34 178L-38 158L-8 140Z', far ? dark : skin, 8, () => { if (!far) { part(x, 'M40 70L90 90L80 190L50 180L56 130Z', dark, 0); for (const [a, b] of [[8, 102], [28, 118], [10, 134]]) { x.fillStyle = light; x.fillRect(a, b, 11, 9); } } }); fangs(x, [[-34, 166], [-14, 166], [8, 166]], 17, 16); x.restore(); };
+  if (f === 3) {                                        // tucked in: a spiked shell on the road, with eyes burning in the dark
+    cardShell(x, 'M-112 146L-104 60L-60 -8L20 -38L96 -18L150 50L164 146L120 164L-70 164Z', 24, 66, [[-40, -14, -4, -30, -40, -62], [22, -36, 62, -28, 56, -80], [92, -18, 122, 14, 140, -44], [140, 38, 158, 84, 200, 38]]);
+    part(x, 'M-132 110L-118 46L-76 20L-24 34L2 84L-2 150L-40 166L-118 160Z', dark, 9, () => part(x, 'M-116 110L-104 62L-72 40L-34 50L-16 88L-20 140L-100 146Z', '#10231c', 0));
+    glare(x, -92, 94, 15, 15, '#ff6a2a', '#10231c'); glare(x, -48, 92, 20, 17, '#ff6a2a', '#10231c');
+    fangs(x, [[-94, 128], [-70, 126], [-46, 128]], 18, 18); return;
   }
-  part(x, 'M104 118C134 118 162 130 172 148C148 156 118 154 96 146Z', skin, 6);      // tiny tail
-  foot(-64, f === 1 ? 14 : 0, true);
-  cardShell(x, 'M-6 -88C66 -118 150 -70 164 14C172 88 128 142 56 150C10 150 -20 60 -6 -88Z', 70, 26, .2, 6);
-  part(x, 'M-82 10C-84 -50 -40 -78 8 -72C46 -64 62 -14 60 44C58 108 34 142 -10 144C-58 144 -82 86 -82 10Z', dark, 6);
-  part(x, 'M-86 14C-88 -42 -52 -66 -14 -60C28 -52 46 -8 44 46C42 102 18 138 -20 138C-62 138 -84 84 -86 14Z', dressed ? JERSEY : belly, 6, () => { if (dressed) { wire(x, 'M-96 92C-50 110 10 110 60 88', '#fff', 30); wire(x, 'M-96 92C-50 110 10 110 60 88', BAND, 11); blob(x, 44, 60, 16, 90, '#b92620'); return; } blob(x, 40, 60, 26, 96, bellyDark); for (const d of ['M-90 2C-50 14 0 14 50 0', 'M-90 46C-50 58 0 58 50 44', 'M-80 90C-44 102 0 102 40 88', 'M-24 -64C-32 0 -30 80 -24 142']) wire(x, d, bellyDark, 6); });
-  foot(14, f === 0 ? 0 : f === 1 ? 0 : 0, false);
-  // far arm
-  part(x, 'M-74 -22C-98 -16 -124 4 -134 24C-142 40 -124 54 -110 44C-96 34 -82 24 -66 18Z', dark, 6);
-  // head: round, big eyes, a wide cheeky grin
-  part(x, 'M-52 -44C-34 -24 14 -26 30 -48L30 -84L-52 -84Z', dark, 6);
-  part(x, 'M-136 -98C-140 -134 -112 -172 -62 -178C-4 -184 46 -154 46 -106C46 -62 8 -40 -46 -40C-82 -40 -104 -46 -118 -58C-132 -68 -136 -82 -136 -98Z', skin, 6, () => { blob(x, 34, -62, 52, 22, dark, -.5); blob(x, -52, -168, 52, 13, light, -.1); for (const [a, b, r] of [[10, -150, 8], [26, -134, 6], [-4, -162, 5]]) blob(x, a, b, r, r, dark); });
-  eye(x, -106, -116, 18, 27, '#f08a24', skin, .2, -.2); eye(x, -52, -116, 25, 30, '#f08a24', skin, .2, .2);
-  blob(x, -126, -86, 3.5, 3, LINE); blob(x, -112, -84, 3.5, 3, LINE); part(x, 'M-118 -74C-92 -66 -52 -68 -26 -82C-30 -56 -56 -48 -80 -50C-100 -52 -114 -60 -118 -74Z', '#8c2f4a', 5, () => blob(x, -72, -50, 24, 9, '#ff8fa0')); part(x, 'M-58 -70L-46 -73L-50 -61Z', '#fff', 3); blob(x, -12, -94, 11, 7, '#ffb0a0'); if (dressed) bossHat(x, -48, -166, .95, -.05);
-  // near arm: up and back to throw, holding a graded slab
+  part(x, 'M96 112L150 120L204 158L140 158L92 150Z', dark, 8); fangs(x, [[140, 122], [166, 136]], 20, -20);      // spiked tail
+  leg(-58, f === 1 ? 14 : 0, true);
+  cardShell(x, 'M-24 -84L30 -124L92 -122L146 -76L176 0L170 84L122 142L40 156L-10 120Z', 74, 16, [[14, -112, 52, -124, 26, -164], [78, -124, 114, -104, 120, -162], [134, -88, 156, -52, 192, -106], [166, -28, 176, 12, 216, -22], [174, 50, 160, 92, 208, 88]]);
+  part(x, 'M-92 6L-62 -52L10 -66L54 -30L62 50L44 124L-8 148L-64 142L-94 84Z', dressed ? JERSEY : belly, 8, () => {
+    if (dressed) { wire(x, 'M-110 92L80 92', '#fff', 34); wire(x, 'M-110 92L80 92', BAND, 13); return; }
+    part(x, 'M20 -80L80 -40L70 130L0 160L26 60Z', bellyDark, 0); for (const d of ['M-110 14L70 14', 'M-110 54L70 54', 'M-110 94L70 94', 'M-22 -70L-22 150']) wire(x, d, bellyDark, 9); });
+  leg(12, 0, false);
+  // far arm, claws out
+  part(x, 'M-58 -46L-112 -34L-158 10L-176 56L-150 82L-112 74L-98 40L-54 30Z', dark, 8); fangs(x, [[-162, 74], [-140, 82], [-118, 76]], 18, 24, horn);
+  // neck, mouth and lower jaw, then the skull with its hooked beak
+  part(x, 'M-60 -60L40 -96L58 -30L-10 -16Z', dark, 8);
+  part(x, 'M-132 -92L-20 -96L20 -60L-10 -26L-84 -22L-122 -42Z', '#571a33', 8); part(x, 'M-128 -44L-96 -50L-16 -56L26 -70L24 -30L-30 -4L-96 -10Z', skin, 8, () => part(x, 'M-130 -26L30 -40L30 10L-130 10Z', dark, 0)); fangs(x, [[-102, -48], [-78, -50], [-54, -53]], 17, -20);
+  part(x, 'M-164 -46L-166 -96L-142 -134L-96 -166L-20 -172L32 -142L50 -96L30 -66L-28 -76L-92 -84L-134 -78Z', skin, 8, () => { part(x, 'M60 -150L60 -40L-40 -60L0 -96L24 -130Z', dark, 0); part(x, 'M-130 -170L0 -182L10 -158L-90 -152Z', light, 0); part(x, 'M-180 -110L-136 -98L-124 -70L-180 -30Z', horn, 6); });
+  fangs(x, [[-92, -80], [-64, -78]], 17, 18); fangs(x, [[-62, -168], [-26, -172], [10, -156]], 24, -24, light);
+  blob(x, -140, -112, 5, 5, LINE); for (const [a, b] of [[14, -146], [30, -122], [6, -118], [-84, -148]]) { x.fillStyle = dark; x.fillRect(a, b, 11, 9); } glare(x, -116, -116, 14, 13, '#ffb52a', skin); glare(x, -54, -116, 24, 15, '#ffb52a', skin); wire(x, 'M-132 -124L-96 -138L-72 -128L-20 -146', LINE, 9);
+  if (dressed) bossHat(x, -38, -168, .98, -.05);
+  // near arm: raised to throw a graded slab, or hanging heavy with its claws out
   if (f === 2) {
-    x.save(); x.translate(92, -128); x.rotate(.35); x.beginPath(); x.roundRect(-34, -46, 64, 88, 7); x.fillStyle = '#dff5fc'; x.fill(); x.lineWidth = 6; x.strokeStyle = LINE; x.stroke(); x.fillStyle = '#e8352e'; x.fillRect(-25, -37, 46, 13); x.fillStyle = '#f5c33b'; x.fillRect(-25, -17, 46, 50); x.fillStyle = '#6ec6f5'; x.fillRect(-19, -11, 34, 24); x.restore();
-    part(x, 'M-4 -10C-20 -30 0 -48 22 -42C46 -44 58 -66 66 -92C72 -108 96 -106 98 -90C98 -58 74 -14 36 -2C20 4 4 2 -4 -10Z', skin, 6);
-  } else part(x, `M20 -34C44 -20 40 12 14 32C-8 50 -34 58 -52 50C-66 42 -58 22 -42 20C-26 16 -14 4 -12 -14C-8 -36 8 -42 20 -34Z`, skin, 6, () => { blob(x, 30, 20, 18, 34, dark, .6); wire(x, 'M-50 26L-58 34M-46 38L-54 46', dark, 5); });
+    x.save(); x.translate(96, -130); x.rotate(.35); x.fillStyle = LINE; x.fillRect(-42, -52, 80, 104); x.fillStyle = '#dff5fc'; x.fillRect(-34, -44, 64, 88); x.fillStyle = '#e8352e'; x.fillRect(-25, -37, 46, 15); x.fillStyle = '#e0a92e'; x.fillRect(-25, -17, 46, 52); x.fillStyle = '#3f86d8'; x.fillRect(-17, -9, 30, 24); x.restore();
+    part(x, 'M-8 -6L-14 -42L28 -50L58 -96L92 -112L108 -84L88 -40L48 2L18 12Z', skin, 8); fangs(x, [[72, -98], [90, -106]], 15, -20);
+  } else { part(x, 'M-22 -44L20 -64L66 -48L78 0L58 48L22 92L-24 106L-52 88L-48 56L-14 38L-24 0Z', skin, 8, () => { part(x, 'M50 -60L90 0L60 60L20 110L-30 116L-34 92L10 76L42 30L54 -10Z', dark, 0); for (const [a, b] of [[4, -36], [26, -18], [8, 4], [-6, 72], [18, 46]]) { x.fillStyle = light; x.fillRect(a, b, 11, 9); } }); fangs(x, [[-44, 92], [-22, 104], [2, 102]], 18, 26, horn); }
 });
 const TURTLE = [0, 1, 2, 3].map(turtleAt);
 
-// ---- Boss 3: the three-headed dragon. Plain orange to start with, so the foil one is a real step up
-const HEADS = [[-150, -40], [-100, -152], [56, -182]];
-const dragonAt = (f, lit) => bossArt(540, 500, x => {
+// ---- Boss 3: the three-headed dragon. Plain red-brown to start with, so the foil one is a real step up. Each head has its own crest colour
+const HEADS = [[-150, -30], [-116, -130], [66, -190]];
+const dragonAt = (f, lit) => bossArt(620, 530, x => {
   x.translate(-6, 30);                                 // feet at y 215
-  const skin = '#ef7f45', deep = '#b9502f', plate = '#f3f0ff', plateDark = '#c9c2ee', membrane = '#6a4fc4', horn = '#fff6d0';
+  const skin = '#a34a2b', deep = '#64302a', light = '#cf7c3e', plate = '#c9ad74', plateDark = '#8a6e44', membrane = '#43385f', horn = '#fff3cf';
   const wing = (a, b, far) => { x.save(); x.translate(a, b);
-    part(x, 'M0 0C14 -70 70 -128 160 -150C156 -118 176 -96 214 -88C186 -66 184 -38 196 -10C160 -28 128 -14 116 18C88 -8 40 0 0 0Z', far ? '#4a3796' : membrane, 6, () => { if (!far) for (const d of ['M4 -4C50 -40 110 -90 160 -150', 'M4 -4C70 -40 140 -74 214 -88', 'M4 -4C70 -26 130 -24 196 -10', 'M4 -4C50 -8 90 -4 116 18']) { wire(x, d, LINE, 11); wire(x, d, '#a98bf0', 5); } });
-    part(x, 'M-10 6C6 -70 66 -140 160 -160L166 -146C90 -124 34 -70 18 4Z', far ? '#7a5fc8' : skin, 5); part(x, 'M150 -152L164 -178L172 -148Z', horn, 4); x.restore(); };
-  const leg = (d, a, up, far) => { x.save(); x.translate(0, -up); part(x, d, far ? deep : skin, 6); for (const t of [0, 20, 40]) part(x, `M${a + t} 214L${a + t + 4} 198L${a + t + 15} 214Z`, horn, 3); x.restore(); };
-  const fore = a => `M${a} 70C${a + 36} 50 ${a + 78} 74 ${a + 74} 120L${a + 66} 184C${a + 80} 196 ${a + 78} 215 ${a + 62} 215L${a - 14} 215C${a - 26} 208 ${a - 20} 190 ${a} 184L${a - 2} 120Z`;
-  const back = a => `M${a} 60C${a + 46} 24 ${a + 108} 58 ${a + 104} 116C${a + 102} 146 ${a + 84} 160 ${a + 86} 184C${a + 100} 196 ${a + 96} 215 ${a + 80} 215L${a + 4} 215C${a - 8} 208 ${a - 2} 190 ${a + 18} 184C${a + 18} 158 ${a - 12} 130 ${a - 8} 96Z`;
+    part(x, 'M0 0L50 -84L150 -166L176 -128L224 -112L184 -78L206 -28L152 -36L128 18L86 -14L40 14Z', far ? '#2d2644' : membrane, 8, () => { if (!far) for (const d of ['M0 0L220 -112', 'M0 0L204 -30', 'M0 0L128 16']) wire(x, d, '#75658f', 9); });
+    part(x, 'M-14 8L14 -82L70 -140L156 -176L164 -152L92 -118L42 -66L20 6Z', far ? deep : skin, 8); part(x, 'M138 -160L176 -206L176 -152Z', horn, 6); x.restore(); };
+  const claws = a => fangs(x, [[a - 4, 200], [a + 18, 200], [a + 40, 200]], 21, 20, horn);
+  const fore = (a, up, far) => { x.save(); x.translate(a, -up); part(x, 'M-6 60L50 42L76 78L56 126L46 178L66 214L-26 214L-26 194L8 180L10 126Z', far ? deep : skin, 8, () => { if (!far) part(x, 'M54 40L90 80L66 130L60 220L40 200L40 120Z', deep, 0); }); claws(-16); x.restore(); };
+  const back = (a, up, far) => { x.save(); x.translate(a, -up); part(x, 'M-8 58L46 26L100 48L106 96L62 142L96 174L92 214L4 214L0 194L44 186L18 142L0 104Z', far ? deep : skin, 8, () => { if (!far) part(x, 'M84 30L120 60L110 100L66 146L50 136L84 96Z', deep, 0); }); claws(2); x.restore(); };
   const step = f === 1 ? 6 : 0;
   wing(4, -34, true);
-  tube(x, [[140, 84], [206, 136], [258, 96], [234, 44]], 52, 12, skin); part(x, 'M222 48C204 30 214 2 238 -12C256 6 260 32 246 50Z', HOLO[1], 5);
-  leg(fore(-96), -108, step, true); if (dressed) { x.save(); x.translate(0, -step); part(x, 'M-98 66C-64 48 -18 66 -20 116L-22 140L-98 140L-98 116Z', '#b92620', 6, () => { x.fillStyle = '#fff'; x.fillRect(-110, 116, 110, 18); }); x.restore(); } leg(back(38), 44, 6 - step, true);
+  tube(x, [[140, 84], [210, 146], [262, 100], [238, 40]], 58, 16, skin, 7); part(x, 'M210 46L222 -22L240 -2L262 -18L258 44L238 60Z', horn, 7);      // a bladed tail
+  fangs(x, [[178, 96], [206, 102], [232, 92]], 22, -22, light);
+  fore(-102, step, true); if (dressed) { x.save(); x.translate(-102, -step); part(x, 'M-12 58L52 40L88 78L80 134L-12 134Z', '#b92620', 8, () => { x.fillStyle = '#fff'; x.fillRect(-20, 110, 120, 16); }); x.restore(); } back(36, 6 - step, true);
   const order = [2, 1, 0], sway = i => Math.sin(f * 2.1 + i * 2) * 5;
-  for (const i of order) { const [a, b] = HEADS[i], s = sway(i);
-    tube(x, [[[-46, 46], [-14, 24], [30, 10]][i], [[-120, 60], [-64, -40], [100, -50]][i], [[-70, -50], [-20, -100], [96, -130]][i], [a + 26 + s, b + 8]], 62, 38, i === 2 ? deep : skin, 6, plate); }
-  part(x, 'M-92 30C-96 -22 -44 -44 16 -36C88 -32 150 -6 160 52C166 100 138 134 90 136L-36 140C-78 138 -90 88 -92 30Z', dressed ? JERSEY : skin, 6, () => { if (dressed) { wire(x, 'M104 -60C142 0 146 80 112 160', '#fff', 30); wire(x, 'M104 -60C142 0 146 80 112 160', BAND, 11); wire(x, 'M-96 44C-98 -20 -46 -40 20 -34', '#fff', 20); return; } x.globalAlpha = .28; blob(x, 40, 140, 130, 40, '#3b2a8c'); x.globalAlpha = 1; });
-  if (!dressed) part(x, 'M-90 26C-84 -8 -50 -14 -30 14C-10 52 -18 120 -44 140C-76 136 -94 84 -90 26Z', plate, 6, () => { for (const y of [24, 52, 80, 108]) wire(x, `M-96 ${y}C-70 ${y + 14} -40 ${y + 14} -10 ${y}`, plateDark, 7); });
+  for (const i of order) { const [a, b] = HEADS[i], s = sway(i), pts = [[[-46, 46], [-14, 24], [30, 10]][i], [[-120, 60], [-64, -40], [100, -50]][i], [[-70, -50], [-20, -100], [96, -130]][i], [a + 26 + s, b + 8]];
+    const at = t => [0, 1].map(k => (1 - t) ** 3 * pts[0][k] + 3 * (1 - t) ** 2 * t * pts[1][k] + 3 * (1 - t) * t * t * pts[2][k] + t ** 3 * pts[3][k]);
+    for (const t of [.35, .55, .75]) { const [p, q] = at(t); part(x, `M${p + 8} ${q - 26}L${p + 52} ${q - 20}L${p + 14} ${q + 12}Z`, horn, 6); }      // spines down the back of the neck
+    tube(x, pts, 56, 34, i === 2 ? deep : skin, 7, plate); }
+  for (const [a, b] of [[16, -40], [58, -34], [98, -20], [134, 2]]) part(x, `M${a - 16} ${b + 10}L${a + 20} ${b + 14}L${a + 22} ${b - 40}Z`, horn, 6);
+  part(x, 'M-96 20L-70 -30L-6 -46L84 -34L150 0L164 56L146 96L92 92L40 108L-10 138L-60 132L-90 90Z', dressed ? JERSEY : skin, 8, () => { if (dressed) { wire(x, 'M110 -60L134 160', '#fff', 32); wire(x, 'M110 -60L134 160', BAND, 13); wire(x, 'M-100 10L-60 -34L10 -50', '#fff', 20); return; } part(x, 'M-20 150L10 92L90 66L180 20L180 160Z', deep, 0); });
+  if (!dressed) { part(x, 'M-94 20L-66 -18L-34 0L-28 60L-40 134L-76 116Z', plate, 8, () => { for (const y of [22, 56, 90, 124]) wire(x, `M-110 ${y}L0 ${y}`, plateDark, 9); }); for (const [a, b] of [[20, 8], [62, 34], [108, 20], [24, 60]]) part(x, `M${a - 14} ${b}L${a} ${b + 14}L${a + 14} ${b}Z`, light, 0); }
   wing(34, -18, false);
-  leg(fore(-46), -58, 6 - step, false); if (dressed) { x.save(); x.translate(0, step - 6); part(x, 'M-50 66C-14 44 34 66 32 116L30 142L-50 142L-50 116Z', JERSEY, 6, () => { x.fillStyle = '#fff'; x.fillRect(-60, 116, 110, 20); x.fillStyle = BAND; x.fillRect(-60, 122, 110, 8); }); x.restore(); } leg(back(74), 80, step, false);
-  for (const [a, b, d] of [[10, 22, 0], [52, 46, 1], [20, 74, 2], [58, 92, 0], [120, 104, 1], [142, 84, 2], [104, 80, 0], [-20, 108, 1]].filter(q => !dressed || q[0] > 100)) wire(x, `M${a - 9} ${b}Q${a} ${b + 12} ${a + 9} ${b}`, '#6a5fc0', 4);
-  for (const i of order) { const [a, b] = HEADS[i], c = HOLO[i], shade = ['#2fa9c4', '#d04f9f', '#d9a82e'][i], on = lit === i || lit === 3; x.save(); x.translate(a + sway(i), b);
-    part(x, 'M26 -30C40 -60 66 -72 92 -68C78 -54 66 -36 50 -16Z', horn, 5); part(x, 'M-2 -38C2 -64 20 -82 42 -84C34 -68 28 -50 26 -32Z', horn, 5); part(x, 'M30 0L66 -10L54 8L68 24L44 24L40 40L20 24Z', shade, 5);
-    if (on) { part(x, 'M-74 8C-70 40 -40 52 0 38L14 14Z', shade, 6, () => { blob(x, -40, 20, 34, 20, '#4a1f5c'); blob(x, -46, 18, 19, 13, '#fff'); blob(x, -46, 18, 11, 8, '#fff6a0'); }); }
-    else part(x, 'M-72 8C-66 26 -36 34 -4 32L14 14Z', shade, 6);
-    part(x, 'M42 -8C42 -40 10 -50 -14 -42C-34 -36 -42 -22 -68 -20C-88 -18 -92 2 -78 10C-58 16 -40 8 -22 14C4 28 40 26 42 -8Z', c, 6, () => { blob(x, 20, 20, 34, 12, shade, -.2); blob(x, -8, -38, 20, 6, '#fff', -.15); });
-    blob(x, -74, -8, 4, 3, LINE); part(x, 'M-64 12L-54 12L-60 25Z', '#fff', 3); part(x, 'M-36 11L-27 11L-32 23Z', '#fff', 3);
-    eye(x, -4, -14, 16, 17, ['#e0457f', '#3f6fe0', '#8a4fe0'][i], c, .35, -.35); if (dressed) bossHat(x, -12, -40, .78, -.1); x.restore(); }
+  fore(-52, 6 - step, false); if (dressed) { x.save(); x.translate(-52, step - 6); part(x, 'M-12 58L52 40L90 78L82 136L-12 136Z', JERSEY, 8, () => { x.fillStyle = '#fff'; x.fillRect(-20, 106, 120, 20); x.fillStyle = BAND; x.fillRect(-20, 112, 120, 8); }); x.restore(); } back(72, step, false);
+  for (const i of order) { const [a, b] = HEADS[i], c = ['#2fa9b8', '#b0408c', '#d9a02e'][i], on = lit === i || lit === 3, hide = i === 2 ? '#a03f2a' : skin; x.save(); x.translate(a + sway(i), b);
+    part(x, 'M30 -10L84 -24L66 4L90 26L54 26L46 52L18 26Z', c, 7);                                    // crest
+    part(x, 'M14 -36L46 -76L116 -92L82 -58L50 -18Z', horn, 7); part(x, 'M-8 -42L-2 -80L40 -108L32 -72L26 -34Z', horn, 7);
+    if (on) { part(x, 'M-104 0L20 -4L26 34L-20 46L-96 54Z', '#571a33', 7, () => { blob(x, -56, 24, 34, 17, '#ff8a2a'); blob(x, -58, 24, 17, 9, '#ffe98a'); }); part(x, 'M-116 58L-30 38L16 12L32 24L4 54L-40 66L-112 78Z', hide, 7); fangs(x, [[-98, 58], [-74, 52], [-50, 47]], 15, -18, horn); }
+    else { part(x, 'M-110 4L10 6L32 18L8 36L-36 38L-106 34Z', '#571a33', 7); part(x, 'M-112 30L-34 26L14 12L32 18L4 42L-40 48L-108 48Z', hide, 7); fangs(x, [[-82, 30], [-52, 28]], 14, -15, horn); }
+    part(x, 'M46 2L44 -26L18 -46L-14 -42L-40 -22L-112 -20L-132 -6L-122 12L-50 4L4 16Z', hide, 8, () => { part(x, 'M60 -40L60 30L-10 24L30 -10Z', deep, 0); part(x, 'M-124 -24L-40 -28L-20 -16L-110 -10Z', light, 0); }); part(x, 'M-104 -20L-88 -44L-78 -20Z', horn, 6);
+    fangs(x, [[-112, 10], [-88, 8], [-64, 6], [-40, 6]], 15, 19, horn);
+    glare(x, -4, -14, 22, 13, '#ffd23a', hide); if (dressed) bossHat(x, -2, -46, .8, -.1); x.restore(); }
 });
 const DRAGON = [0, 1, 2].map(f => [-1, 0, 1, 2, 3].map(lit => dragonAt(f, lit)));
 // ---- Silver, gold and foil: the same drawings recoloured by brightness, eyes left alone. Made once each, when first needed
@@ -1000,7 +1008,7 @@ function coat(sp, tier, f = 0, lit = -1) {
     for (let i = 0; i < d.length; i += 4) {
       if (!d[i + 3] || m[i] > 180 && m[i + 1] < 40 && m[i + 2] > 180) continue;
       const v = bright(d, i), x = i / 4 % w + (i / 4 / w | 0), band = x % (w * .55); let n = v <= 48 ? 0 : 1; if (n) for (const c of cut) if (v >= c) n++;
-      if (n && n < 5 && (band < 9 || band > 13 && band < 16)) n++;      // a bright streak across the metal
+      if (n && n < 5 && (band < 5 || band > 7 && band < 9)) n++;      // a bright streak across the metal
       [d[i], d[i + 1], d[i + 2]] = R[n];
     }
     const c = blank(raw); c.getContext('2d').putImageData(im, 0, 0); return c;
@@ -1283,7 +1291,7 @@ function drawBoss(b) {
   if (b.dazed > 0 && b.phase === 'fight') for (let i = 0; i < 4; i++) { const a = state.time * 4 + i * Math.PI / 2; star(b.x - 75 + Math.cos(a) * 80, b.y - 130 + Math.sin(a) * 20, 20, a * .6); }
   if (b.phase === 'fight') { g.fillStyle = INK; const y = Math.max(66, b.y - b.B.top); g.fillRect(x - 85, y, 170, 22); g.fillStyle = '#fff'; g.fillRect(x - 80, y + 5, 160, 12); g.fillStyle = '#e8352e'; g.fillRect(x - 80, y + 5, 160 * b.hp / b.max, 12);
     if (b.power) b.power.forEach((q, i) => {
-      if (q < .75 || state.time * (q < 1 ? 4 : 7) % 1 > .62) return; const c = headAt(b, i); g.save(); g.beginPath(); g.ellipse(c.x - 2, c.y - 20, 92, 68, 0, 0, 7); g.clip();
+      if (q < .75 || state.time * (q < 1 ? 4 : 7) % 1 > .62) return; const c = headAt(b, i); g.save(); g.beginPath(); g.ellipse(c.x - 32, c.y + 2, 122, 62, -.08, 0, 7); g.ellipse(c.x + 50, c.y - 52, 74, 52, 0, 0, 7); g.clip();
       const e = rim(bossCoat(b), '#ff1fa8'); for (const [u, v] of [[-5, 0], [5, 0], [0, -5], [0, 5]]) stamp(e, x + u, b.y + v, undefined, z); stamp(pinkArt(bossCoat(b)), x, b.y, undefined, z); g.restore();
     });
     if (b.power) b.power.forEach((q, i) => { if (q >= 1) outlined(PINK_HOW[i], i === 2 ? Math.min(W - 145, b.x + 190) : b.x + [-300, -265][i], b.y + [-75, -190, -215][i], 32, '#ff9df0'); });
@@ -1293,7 +1301,7 @@ function drawBoss(b) {
 // A recruit: in his jersey and hat, turned round to face the enemy, with a thin white edge
 function drawAlly(a) {
   const f = a.sp === 0 ? [0, 1, 2, 1][state.time * 11 & 3] : a.sp === 1 ? state.time * 5 & 1 : state.time * 5 % 3 | 0, z = BPX * ALLY[a.sp].size, kick = Math.max(0, .15 - (a.t - (a.kick ?? -9))) * 160;
-  g.save(); g.translate(a.x + kick, a.y); g.scale(a.t > TUNE.recruit.time ? 1 : -1, 1); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  g.save(); g.translate(a.x + kick, a.y); g.scale(a.t > TUNE.recruit.time ? 1 : -1, 1); g.imageSmoothingEnabled = false;
   stamp(rim(outfit(a.sp, f), '#fff'), 0, 0, undefined, z); stamp(a.flash < .12 ? glow(outfit(a.sp, f), '#fff') : monster(a.sp, a.tier, f), 0, 0, undefined, z); stamp(clothes(a.sp, f), 0, 0, undefined, z); g.imageSmoothingEnabled = false; g.restore();
   if (a.tier === 3) twinkle(g, a.x, a.y, 300, 260, 34);
 }
@@ -1587,7 +1595,7 @@ $('levels').innerHTML = `<div class="cols"><div><h2 id="levels-title">CHOOSE YOU
 const SETTINGS = {strength: ['CONTROLLER VISIBILITY', {faint: 'Faint', medium: 'Medium', strong: 'Strong'}], labels: ['LABELS AND ARROWS', {on: 'On', off: 'Off'}], rang: ['BOOMERANG ICON', {on: 'On', off: 'Off'}]};
 const chosen = {strength: 'medium', labels: 'on', rang: 'off'}; try { Object.assign(chosen, JSON.parse(localStorage.getItem('bb-settings'))); } catch {}
 $('settings').innerHTML = `<h2 id="settings-title">SETTINGS</h2><div class="cols">${Object.entries(SETTINGS).map(([k, [title, o]]) =>
-  `<div class="signs ours${k === 'strength' ? ' three' : ''}"><span>${title}</span>${Object.entries(o).map(([v, t]) => neon(`data-set="${k}" data-to="${v}"`, t)).join('')}</div>`).join('')}<div class="signs">${SIGN_SWITCH}</div></div><button id="settings-back">Back</button><p class="stamp">Version: 1 Jan 2027, 23:02 (Japan)</p>`;
+  `<div class="signs ours${k === 'strength' ? ' three' : ''}"><span>${title}</span>${Object.entries(o).map(([v, t]) => neon(`data-set="${k}" data-to="${v}"`, t)).join('')}</div>`).join('')}<div class="signs">${SIGN_SWITCH}</div></div><button id="settings-back">Back</button><p class="stamp">Version: 1 Jan 2027, 23:09 (Japan)</p>`;
 function showSettings() {
   for (const v of ['faint', 'strong']) stage.classList.toggle(v, chosen.strength === v);
   stage.classList.toggle('nolabels', chosen.labels === 'off'); stage.classList.toggle('showrang', chosen.rang === 'on');
@@ -1625,15 +1633,15 @@ function showPick() {
   for (const b of $('recruits').querySelectorAll('[data-sp]')) b.setAttribute('aria-pressed', +b.dataset.sp === pick[0] && +b.dataset.tier === pick[1]);
   $('call-go').innerHTML = `Call In ${BOSSES[pick[0]].names[pick[1]]}<small>${TUNE.recruit.cost} Card Points</small>`;
 }
-const ART_BOX = [[16, 2, 176, 174], [8, 2, 146, 158], [0, 2, 210, 190]];      // where each monster sits in its picture
+const ART_BOX = [[18,5,82,78],[7,7,82,79],[3,-1,112,105]];      // where each monster sits in its picture
 function paintRecruit(b) {
-  const sp = +b.dataset.sp, tier = +b.dataset.tier, c = b.querySelector('canvas'), x = c.getContext('2d'), have = recruits.some(q => q.sp === sp && q.tier === tier), awake = ready(sp, tier), [l, t, w, h] = ART_BOX[sp];
+  const Z = 4, sp = +b.dataset.sp, tier = +b.dataset.tier, c = b.querySelector('canvas'), x = c.getContext('2d'), have = recruits.some(q => q.sp === sp && q.tier === tier), awake = ready(sp, tier), [l, t, w, h] = ART_BOX[sp];
   const img = !have ? rawArt(sp, 0) : awake ? monster(sp, tier, 0) : once(`nap${sp}`, () => special(sp, 0, -1, 'shut', false));
-  if (c.width !== w * 2) { c.width = w * 2; c.height = h * 2; } else x.clearRect(0, 0, w * 2, h * 2); x.imageSmoothingEnabled = false; x.globalCompositeOperation = 'source-over';
-  x.drawImage(img, l, t, w, h, 0, 0, w * 2, h * 2);
-  if (!have) { x.globalCompositeOperation = 'source-in'; x.fillStyle = '#2f3d7d'; x.fillRect(0, 0, w * 2, h * 2); }
+  if (c.width !== w * Z) { c.width = w * Z; c.height = h * Z; } else x.clearRect(0, 0, w * Z, h * Z); x.imageSmoothingEnabled = false; x.globalCompositeOperation = 'source-over';
+  x.drawImage(img, l, t, w, h, 0, 0, w * Z, h * Z);
+  if (!have) { x.globalCompositeOperation = 'source-in'; x.fillStyle = '#2f3d7d'; x.fillRect(0, 0, w * Z, h * Z); }
   else if (!awake) { const im = x.getImageData(0, 0, c.width, c.height), d = im.data; for (let i = 0; i < d.length; i += 4) { const v = bright(d, i) * .62 + 38; d[i] = v * .95; d[i + 1] = v; d[i + 2] = v * 1.12; } x.putImageData(im, 0, 0); }
-  else if (tier === 3) twinkle(x, w, h, w * 1.7, h * 1.7, 46, sp);
+  else if (tier === 3) twinkle(x, w * Z / 2, h * Z / 2, w * Z * .85, h * Z * .85, 46, sp);
 }
 let shinedAt = -1; function shineRecruits() { const t = foilTick(); if (t === shinedAt) return; shinedAt = t; for (const b of $('recruits').querySelectorAll('[data-tier="3"]:not(:disabled)')) paintRecruit(b); }
 $('call-name').textContent = `Call In A ${BEASTS.short}`; $('call-cost').textContent = `${touch ? '' : 'Press R, '}${TUNE.recruit.cost} Card Points`;
@@ -1649,7 +1657,7 @@ const HOW = {
     <p class="goal">Hit Things To Win Card Points. If Your Health Runs Out, Card Points Refill It, As Long As You Have Enough.</p>`,
   Vehicles: () => cells(`<p>White Flashing Ring On The Road: A Missile Will Land There. Move Away!</p>` + [['heli', 'Helicopter', 'Throw Forward, Or Crouch And It Flies Over You', 'Takes 1 Health A Bullet'], ['tank', 'Tank', 'Throw Low Or Stomp', 'Takes 2 Health A Shot'], ['jet', 'Jet', 'Throw Up, Or Behind You As It Leaves', 'Takes 3 Health A Missile'], ['truck', 'Missile Truck', 'Throw Low, Crouch Or Step Back', 'Takes 4 Health A Missile']]
     .map(([k, n, t, d]) => cell(SPRITES[k][0] || SPRITES[k], n, t, d)).join('')),
-  'Power-Ups': () => cells(`<p>Vehicles With A Flashing Outline Carry A Power-Up. Each One Lasts 5 Seconds.</p>` + [['heli', 'Helicopter'], ['tank', 'Tank'], ['jet', 'Jet'], ['truck', 'Missile Truck']]
+  'Power-Ups': () => cells(`<p>Vehicles With A Flashing Outline Carry A Power-Up. Each One Lasts 10 Seconds.</p>` + [['heli', 'Helicopter'], ['tank', 'Tank'], ['jet', 'Jet'], ['truck', 'Missile Truck']]
     .map(([k, n]) => cell(BADGE[POWERS[k].id], POWERS[k].name, POWERS[k].does, `${n}: ${POWERS[k].how}`, true)).join('')),
   Bosses: () => cells(`<p>A ${BEASTS.full} Ends Every Round. They Return In Silver, Gold And Foil!</p>` + [[BUTTERFLY[0], '1. Beat The Boss', 'One Hit Per Throw', 'Jump, Crouch, Or Knock Its Shots Down'], [CUBE[0], '2. Pull It In', 'Card Points Pull It Halfway', 'No Points? You Have To Tap Even More'],
     [BADGE.speed, '3. Rapid Tap To Capture', touch ? 'Hit The Capture Button' : 'Hit The Space Key', 'Tap Too Slowly And The Boss Escapes'], [BIG_CARD, '4. Recruit It', 'Call It In Later For Help', `Costs ${TUNE.recruit.cost} Card Points, Then It Rests`]].map(q => cell(...q, true)).join('')),
