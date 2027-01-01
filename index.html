@@ -235,9 +235,9 @@ const TUNE = {
   // The boss. after = seconds of street before it comes. need = card points the cube uses to pull it all the way in.
   // Card points can only ever pull it in this far (points); tapping does the rest. tap = how far one tap drags it, slip = how fast it pulls away again (per second), tougher = extra slip each second.
   boss: {after: 60, beaten: 10, drain: 26, points: .5, tap: .04, slip: {easy: .06, normal: .08, hard: .1}, tougher: .012, hp: {easy: 8, normal: 10, hard: 12}, need: {easy: 30, normal: 40, hard: 50}},
-  // Calling in a recruit: what it costs in card points, how long it helps, and how strong each colour is (normal, silver, gold, foil)
+  // Calling in a recruit: what it costs in card points, how long it helps, and how strong each colour is: normal x1, silver x2, gold x3, foil x4
   // speed = his throws and feet, and how often the butterfly fires. blocks = hits the turtle stops. hits = boss hits per dragon shot. every = seconds between shots
-  recruit: {cost: 60, time: 5, speed: [1.5, 1.75, 2, 2.5], blocks: [2, 3, 4, 6], hits: [2, 3, 4, 6], every: [1.4, 1.8, 1.6], shot: 950, rest: 2},
+  recruit: {cost: 60, time: 5, speed: [1, 2, 3, 4], blocks: [2, 4, 6, 8], hits: [1, 2, 3, 4], every: [1.4, 1.8, 1.2], shot: 950, rest: 2},
   // After the dragon the rounds start again. Each lap adds this much, up to five laps' worth
   lap: {shots: .08, gap: .07, hp: 2, most: 5},
   // Every 4th vehicle flashes and carries a power-up. Each one lasts this many seconds.
@@ -579,7 +579,7 @@ function step(dt) {
   if (stop) { h.still -= dt; if (h.still <= 0) h.spent = true; }      // time's up: he stays down, but the street moves on
   else { h.still = Math.min(T.hero.stop, h.still + T.hero.stopRefill * dt); if (!input.duck && h.still > .5) h.spent = false; }
   s.pace += Math.max(-dt * 8, Math.min(dt * 8, (stop ? 0 : 1) - s.pace)); s.scroll += T.scroll * s.pace * dt; h.walk += dt * s.pace;
-  const want = dir * T.hero.speed * (low ? T.hero.crouchWalk : 1) * Math.max(on('speed') ? T.power.runSpeed : 1, 1 + (allySpeed() - 1) * .4), change = T.hero.accel * dt;
+  const want = dir * T.hero.speed * (low ? T.hero.crouchWalk : 1) * Math.max(on('speed') ? T.power.runSpeed : 1, 1 + (allySpeed() - 1) * .25), change = T.hero.accel * dt;
   h.v += Math.max(-change, Math.min(change, want - h.v));
   h.x += h.v * dt;
   const edge = s.boss ? T.hero.bossX : T.hero.maxX;      // a boss needs room, so he backs off to give it some
@@ -1485,7 +1485,7 @@ for (const b of document.querySelectorAll('[data-level]')) b.addEventListener('c
 $('levels-go').addEventListener('click', () => { newGame(); showView('card'); play(); });
 $('levels-back').addEventListener('click', () => showView('card')); $('change').addEventListener('click', () => showView('levels')); showChoices();
 // Choose Your Recruit: the game freezes, all twelve are on one screen, and he picks exactly which one
-const KINDS = [['Butterfly', 'Makes You Faster'], ['Turtle', 'Blocks Hits For You'], ['Dragon', 'Hits The Boss Harder']];
+const KINDS = [['Butterfly', 'Speeds Up Attacks'], ['Turtle', 'Blocks Hits For You'], ['Dragon', 'Hits The Boss Harder']];
 const POWER_TEXT = [t => `x${TUNE.recruit.speed[t]} Speed`, t => `Blocks ${TUNE.recruit.blocks[t]} Hits`, t => `x${TUNE.recruit.hits[t]} Damage`];
 let pick = null; const ready = (sp, tier) => recruits.some(q => q.sp === sp && q.tier === tier && !q.rest);
 function openRecruits() {
