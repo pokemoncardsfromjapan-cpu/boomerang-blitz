@@ -32,6 +32,7 @@ button:focus-visible,label:focus-within{outline:4px solid #fff;outline-offset:3p
 #pad .y,#throws .y{fill:rgb(255 225 26/var(--y));stroke:rgb(255 255 255/var(--l))}#pad .w,#throws .w{fill:rgb(255 255 255/var(--w));stroke:rgb(255 255 255/var(--l))}:is(#pad,#throws) :is(.y,.w){stroke-width:.8}
 :is(#pad,#throws) .y.on{fill:rgb(255 225 26/var(--on))}:is(#pad,#throws) .w.on{fill:rgb(255 255 255/var(--on))}
 #controls{--y:.165;--w:.12;--l:.25;--on:.34;--t1:.62}.faint #controls{--y:.08;--w:.06;--l:.13;--on:.22;--t1:.32}.strong #controls{--y:.52;--w:.46;--l:.9;--on:.85;--t1:1}
+.blue :is(#pad,#throws) .labels .tip{stroke:#1746e0}.blue #controls .y{fill:rgb(23 70 224/var(--y))}.blue #controls .y.on{fill:rgb(23 70 224/var(--on))}
 :is(#pad,#throws) .labels,#mid-rang{pointer-events:none;opacity:var(--t1)}:is(#pad,#throws) .labels path{fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}:is(#pad,#throws) .labels .tip{stroke:#ffe11a}#pad .labels text{fill:#fff;font-weight:800;font-size:7.4px;text-anchor:middle;paint-order:stroke;stroke:#1d225799;stroke-width:1.6px}
 .nolabels .labels,#stage:not(.showrang) #mid-rang{display:none}
 #throws.out{opacity:.6}
@@ -162,6 +163,11 @@ h1{font:italic 900 clamp(34px,8.5cqmin,64px)/1.05 Archivo,system-ui,sans-serif;m
 @container stage (max-width:560px){#shop{grid-template-columns:1fr}}
 @container stage (max-height:400px){#shop{padding:12px 16px;gap:8px 22px}#shop p,#shop address{margin-bottom:5px;line-height:1.3}#shop a,#shop button{min-height:44px}#shop .mail{padding-top:8px}}
 kbd{font:inherit;font-weight:800;background:#fff;color:var(--navy);border-radius:6px;padding:1px 8px;white-space:nowrap}
+#card:has(#pause-row:not([hidden])){--bw:290px}
+@container stage (orientation:landscape) and (min-height:500px){#card:has(#pause-row:not([hidden])){--bw:330px}}
+@container stage (max-height:400px){#card:has(#pause-row:not([hidden])){--bw:222px}}
+#card:has(#pause-row:not([hidden])) :is(#howto,#settings-open,#end){box-sizing:border-box;flex:0 0 auto;width:calc(var(--bw)*.97);height:auto;aspect-ratio:215/47;margin:0 calc(var(--bw)*.015);min-width:0;min-height:0;padding:0;border-radius:99px;font:italic 900 calc(var(--bw)*.09)/1 Archivo,'Arial Black',sans-serif;white-space:nowrap}
+#card:has(#pause-row:not([hidden])) :is(.stack,#pause-row){column-gap:20px;row-gap:10px;align-items:center}
 @container stage (max-height:400px){#go img{width:222px}#howto{min-height:44px;font-size:19px}}
 </style>
 <!-- Shop brick wall, from the website -->
@@ -801,7 +807,7 @@ function snap(c, colours) {
   }
   c.putImageData(im, 0, 0);
 }
-const HERO = ['#ffc933', '#d5301f', '#1d2257', '#0d0d12', '#5b5f6d', '#fff', '#e8352e', '#b92620', '#26347f', '#e8641b', '#96592a', '#cf9a60', '#3d2110', '#ffe11a', '#fffbd0'];
+const HERO = ['#474b59', '#777b8a', '#d9d4a8', '#ffc933', '#d5301f', '#1d2257', '#0d0d12', '#5b5f6d', '#fff', '#e8352e', '#b92620', '#26347f', '#e8641b', '#96592a', '#cf9a60', '#3d2110', '#ffe11a', '#fffbd0'];
 const grid = v => Math.round(v / PX) * PX;
 const shape = (c, pts, fill, line = 6) => {
   c.beginPath(); pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath();
@@ -1235,57 +1241,125 @@ function drawBoomerang(x, y, rot, size = 1) {
   g.restore();
 }
 
+// Canuckosaurus, after the owner's own side-on sculpt: long muzzle, dinosaur legs with the hock at the back, long tail.
+// He faces right, side-on. All shapes are in game units with his feet at 0.
+const tones = skin => skin === '#fff' ? ['#fff', '#fff', '#fff'] : [skin, '#474b59', '#777b8a'];
+function lump(pts, fill, line = 6) {                    // a rounded outline through the points; [x, y, 1] keeps a sharp corner
+  const n = pts.length, mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  g.beginPath(); g.moveTo(...mid(pts[n - 1], pts[0]));
+  for (let i = 0; i < n; i++) { const p = pts[i], m = mid(p, pts[(i + 1) % n]); if (p[2]) { g.lineTo(p[0], p[1]); g.lineTo(...m); } else g.quadraticCurveTo(p[0], p[1], ...m); }
+  g.closePath(); g.fillStyle = fill; g.fill(); if (line) { g.lineWidth = line; g.strokeStyle = INK; g.lineJoin = 'round'; g.stroke(); }
+}
+const speckle = (list, c) => { g.fillStyle = c; for (const [x, y, s = 7] of list) g.fillRect(x, y, s, s); };
+function nail(x, y, dx, dy) { shape(g, [[x - dy * .35, y + dx * .35], [x + dx, y + dy], [x + dy * .35, y - dx * .35]], '#d9d4a8', 4); }
+// Long tail: dips from the hips, rises to a point, and a slow wave runs down it
+function drawTail(skin, x0, y0, flat) {
+  const [main, dark, light] = tones(skin), t = state.time, top = [], low = [], spine = [];
+  for (let i = 0; i <= 12; i++) {
+    const u = i / 12, x = x0 - 160 * u + Math.sin(t * 5 - u * 3) * 5 * u, y = y0 + (flat ? (-10 - y0) * Math.min(1, u * 1.8) : 62 * u - 62 * u * u) + Math.sin(t * 6 - u * 4.5) * 15 * u * u * (flat ? .2 : 1), w = 23 * Math.pow(1 - u, .8) + 1;
+    top.push([x, y - w]); low.unshift([x, y + w]); spine.push([x, y, w]);
+  }
+  shape(g, [...top, ...low], main);
+  speckle(spine.slice(1, 9).map(([x, y, w], i) => [x - 3, y + (i % 2 ? -w * .5 : w * .1), 7]), light);
+}
+// One leg: thigh forward to the knee, shin back to the hock, long foot forward to the claws. (fx, lift) is where the toes are.
+function drawLeg(hx, hy, fx, lift, skin, far) {
+  const [main, dark, light] = tones(skin), c = far ? dark : main, ax = fx - 24, ay = -38 - lift, dx = ax - hx, dy = ay - hy, n = Math.hypot(dx, dy) || 1;
+  const out = Math.sqrt(Math.max(500, 44 * 44 - n * n / 4)), kx = hx + dx / 2 + out * dy / n, ky = hy + dy / 2 - out * dx / n;
+  g.lineCap = g.lineJoin = 'round';
+  const bone = (a, b, x, y, w, col) => { g.lineWidth = w; g.strokeStyle = col; g.beginPath(); g.moveTo(a, b); g.lineTo(x, y); g.stroke(); };
+  const parts = [[hx, hy, kx, ky, 48], [kx, ky, ax, ay, 30], [ax, ay, fx, -11 - lift, 23]];
+  for (const [a, b, x, y, w] of parts) bone(a, b, x, y, w + 11, INK);
+  for (const [a, b, x, y, w] of parts) bone(a, b, x, y, w, c);
+  lump([[fx - 14, -20 - lift], [fx + 16, -18 - lift], [fx + 24, -3 - lift, 1], [fx - 12, -3 - lift, 1]], c, 5);
+  nail(fx + 20, -10 - lift, 18, 8); nail(fx + 2, -6 - lift, 13, 7);
+  if (!far) speckle([[(hx + kx) / 2 - 8, (hy + ky) / 2 - 4], [kx - 8, ky + 4, 6], [(kx + ax) / 2 - 2, (ky + ay) / 2]], light);
+}
+// Neck and hockey jersey, with the number from the sculpt
+function drawBody(skin) {
+  const [main, dark, light] = tones(skin);
+  lump([[-34, -180], [-36, -222], [-20, -250], [24, -240], [28, -204], [40, -180]], main);
+  speckle([[-24, -226], [-12, -212, 6], [-28, -204, 6], [6, -206]], light);
+  const torso = [[-24, -192], [-56, -170], [-64, -128], [-66, -88, 1], [46, -84, 1], [54, -120], [48, -166], [28, -192]];
+  lump(torso, '#e8352e');
+  g.save(); g.beginPath(); torso.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.clip();
+  g.fillStyle = '#b92620'; g.beginPath(); g.moveTo(-70, -180); g.quadraticCurveTo(-34, -130, -44, -70); g.lineTo(-80, -70); g.fill();
+  g.fillStyle = '#fff'; const m = g.getTransform();
+  if (Math.abs(m.b) < .03) { const rows = [-108, -95].map(y => Math.round(m.transformPoint({x: 0, y}).y)); g.setTransform(1, 0, 0, 1, 0, 0); for (const y of rows) g.fillRect(0, y, g.canvas.width, 2); }
+  else { g.fillRect(-90, -110, 180, 8); g.fillRect(-90, -97, 180, 8); }
+  g.restore();
+  lump(torso, 'rgba(0,0,0,0)');
+  lump([[-28, -196, 1], [32, -196, 1], [26, -180], [2, -174], [-24, -182]], '#fff', 5);
+  dots(['111 010 10001', '100 101 11001', '100 111 10101', '100 101 10011', '111 101 10001'], -18, -135);          // CANADA, starting round from the front
+  dots(['111 111', '001 100', '111 111', '100 001', '111 111'], -44, -180);                                    // 25
+  dots(['1111111', '0000000', '1111111'], -44, -150);                                                            // the two rings round his sleeve
+}
+// Lettering is set straight onto the chunky pixel grid, one square per dot, so it stays sharp (and never mirrored)
+function dots(rows, x, y) {
+  const m = g.getTransform(), p = m.transformPoint({x, y}), left = Math.round(p.x) - (m.a < 0 ? rows[0].length : 0), top = Math.round(p.y);
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#fff'; rows.forEach((row, i) => [...row].forEach((on, k) => { if (on === '1') g.fillRect(left + k, top + i, 1, 1); })); g.restore();
+}
 // His head, hat and face. dazed = crosses for eyes and a wobbly mouth
 function drawHead(skin, dazed) {
-  round(g, -50, -250, 94, 82, 30, skin); round(g, 2, -222, 84, 50, 20, skin);
+  const [main, dark, light] = tones(skin);
   const dot = (x, y, r, f) => { g.fillStyle = f; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+  lump([[28, -208, 1], [118, -208], [112, -174], [38, -174, 1]], '#b92620', 4);                                    // inside his mouth
+  lump([[-6, -208], [30, -188], [70, -176], [112, -176], [114, -160], [92, -151], [36, -152], [0, -170]], main);     // lower jaw
+  for (const x of [60, 80, 100]) shape(g, [[x - 8, -175], [x, -190], [x + 8, -175]], '#fffbd0', 3);
+  lump([[-34, -212], [-34, -246], [-6, -266], [30, -264], [50, -246], [84, -240], [118, -236], [130, -220], [126, -204, 1], [84, -202], [36, -202], [12, -192], [-22, -194]], main);
+  for (const x of [50, 70, 90, 110]) shape(g, [[x - 9, -203], [x, -187], [x + 9, -203]], '#fffbd0', 3);
+  speckle([[-18, -230], [-2, -216, 6], [40, -224, 6], [62, -232], [82, -220, 6], [-24, -208, 6]], light);
+  dot(114, -226, 5, INK);
+  g.fillStyle = '#fffbd0'; g.beginPath(); g.ellipse(24, -237, 17, 14, 0, 0, 7); g.fill(); g.strokeStyle = INK; g.lineWidth = 5; g.stroke();
   if (dazed) {
-    g.fillStyle = '#fff'; g.beginPath(); g.ellipse(18, -222, 20, 20, 0, 0, 7); g.fill(); g.strokeStyle = INK; g.lineWidth = 5; g.stroke();
-    g.lineWidth = 7; g.beginPath(); g.moveTo(9, -231); g.lineTo(27, -213); g.moveTo(27, -231); g.lineTo(9, -213); g.stroke();
-    dot(74, -210, 4, INK); round(g, 36, -192, 34, 15, 7, '#b92620', 5);
+    g.lineWidth = 7; g.beginPath(); g.moveTo(15, -245); g.lineTo(33, -229); g.moveTo(33, -245); g.lineTo(15, -229); g.stroke();
   } else {
-    g.fillStyle = '#fff'; g.beginPath(); g.ellipse(18, -224, 14, 17, 0, 0, 7); g.fill(); g.strokeStyle = INK; g.lineWidth = 5; g.stroke();
-    dot(22, -222, 10, '#e8641b'); dot(23, -222, 5, INK); dot(74, -210, 4, INK);
-    shape(g, [[34, -184], [42, -174], [50, -184], [58, -174], [66, -184]], '#fff', 3);
+    dot(30, -237, 9, '#d5301f'); dot(31, -237, 5, INK); dot(28, -240, 3, '#fff');
+    lump([[0, -256], [22, -264], [48, -246, 1], [38, -245, 1], [20, -251]], dark, 4);                              // brow ridge
   }
-  shape(g, [[-34, -250], [-26, -292], [-4, -300], [12, -290], [28, -298], [36, -250]], '#cf9a60');          // Mountie hat
-  round(g, -78, -256, 152, 18, 9, '#cf9a60'); g.fillStyle = '#3d2110'; g.fillRect(-30, -268, 62, 10);
+  // Mountie hat, tipped back a little
+  g.save(); g.translate(0, -265); g.rotate(-.13);
+  lump([[-36, 0, 1], [-34, -30], [-20, -46], [-2, -38], [4, -34], [10, -40], [26, -44], [36, -26], [36, 0, 1]], '#cf9a60');
+  g.fillStyle = '#96592a'; g.beginPath(); g.ellipse(-16, -30, 6, 9, .4, 0, 7); g.ellipse(18, -30, 6, 9, -.4, 0, 7); g.fill();
+  g.fillStyle = '#3d2110'; g.fillRect(-35, -15, 70, 12);
+  lump([[-74, 2], [-36, -6], [36, -6], [74, 0], [36, 7], [-36, 8]], '#cf9a60');
+  g.restore();
 }
 function star(x, y, r, turn) {
   const p = []; for (let i = 0; i < 10; i++) { const a = turn + i * Math.PI / 5, q = i & 1 ? r * .48 : r; p.push([x + q * Math.sin(a), y - q * Math.cos(a)]); }
   shape(g, p, '#ffe11a', 5);
 }
+// A short arm with a clawed hand
+function heroArm(skin, x, y, hx, hy, colour) {
+  g.lineCap = 'round'; const line = (w, c) => { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.moveTo(x, y); g.lineTo(hx, hy); g.stroke(); };
+  line(35, INK); line(25, colour);
+  nail(hx + 16, hy - 6, 13, 2); nail(hx + 15, hy + 7, 12, 6);
+  round(g, hx, hy - 12, 24, 24, 11, skin, 5);
+}
 // Knocked out: down on one knee, shuddering, crosses for eyes, stars circling his hat. He keeps moving behind the Play Again screen too.
 function drawKnockedOut(h, e) {
   const t = performance.now() / 1000, skin = '#5b5f6d', sway = Math.sin(t * 2.6) * e, shake = Math.sin(t * 34) * 3.5 * e;
-  drawBoomerang(h.x + 165, GROUND - 8 - 150 * (1 - e), e * 3.3, 1.05);
+  drawBoomerang(h.x + 180, GROUND - 8 - 150 * (1 - e), e * 3.3, 1.05);
   g.save(); g.translate(h.x + shake, GROUND - h.lift); g.scale(TUNE.hero.size, TUNE.hero.size);
-  shape(g, [[-40, -60], [-95, -40], [-150, -8], [-88, -10], [-34, -14]], skin);
-  round(g, -66, -30, 84, 28, 13, skin); round(g, 8, -66, 42, 62, 14, skin); round(g, 8, -20, 64, 20, 10, skin);
+  drawTail(skin, -42, -62, true);
+  drawLeg(4, -66, 52, 0, skin, true);
+  lump([[-28, -66], [4, -50], [18, -20], [4, -2], [-62, -2], [-78, -16], [-64, -26], [-22, -22]], skin);              // the knee on the ground
+  nail(-72, -8, -16, 5);
   g.translate(0, 44 * e); g.rotate(.08 * e);
-  round(g, -58, -184, 112, 138, 30, '#e8352e'); g.fillStyle = '#fff'; g.fillRect(-54, -92, 104, 20); g.fillStyle = '#26347f'; g.fillRect(-54, -86, 104, 8);
-  const ring = front => { for (let i = 0; i < 4; i++) { const a = t * 3.4 + i * Math.PI / 2, d = Math.sin(a); if (d > 0 === front) star(Math.cos(a) * 104, -292 + d * 24, 21 + d * 4, a * .6); } };
+  drawBody(skin);
+  const ring = front => { for (let i = 0; i < 4; i++) { const a = t * 3.4 + i * Math.PI / 2, d = Math.sin(a); if (d > 0 === front) star(12 + Math.cos(a) * 112, -312 + d * 24, 21 + d * 4, a * .6); } };
   g.save(); g.translate(0, 8 * e); g.rotate(.05 * e + sway * .07); if (e > .9) ring(false); drawHead(skin, true); if (e > .9) ring(true); g.restore();
-  g.save(); g.translate(22, -140); g.rotate(1.15 * e); round(g, -8, -16, 52, 32, 15, '#e8352e'); round(g, 38, -14, 28, 28, 12, skin); g.restore();
+  g.save(); g.translate(20, -142); g.rotate(1.15 * e); heroArm(skin, 0, 0, 44, 0, '#e8352e'); g.restore();
   g.restore();
 }
 
-// Crouching: the same dinosaur with his knees bent, leaning forward with his head tucked down, still walking. rise = how far he still has to sink
+// Crouching: knees bent, leaning forward with his head tucked down, still walking. rise = how far he still has to sink
 function drawCrouch(skin, run, rise) {
-  const leg = (hx, phase) => {                          // a foot that slides back along the ground, then lifts and swings forward; the knee follows
-    const fx = hx + 8 + 24 * Math.cos(phase), up = Math.max(0, -Math.sin(phase)) * 13, hy = -56 - rise, ay = -18 - up, dx = fx - hx, dy = ay - hy, n = Math.hypot(dx, dy);
-    const out = Math.sqrt(Math.max(60, 34 * 34 - n * n / 4)), kx = hx + dx / 2 + out * dy / n, ky = hy + dy / 2 - out * dx / n;
-    g.lineCap = g.lineJoin = 'round';
-    for (const [w, c] of [[46, INK], [34, skin]]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.moveTo(hx, hy); g.lineTo(kx, ky); g.lineTo(fx, ay); g.stroke(); }
-    round(g, fx - 22, -20 - up, 62, 20, 10, skin);
-  };
-  const sway = Math.sin(run);
-  shape(g, [[-44, -92 - rise], [-98, -66 - rise * .6], [-154, -24 + sway * 6], [-92, -30], [-38, -42]], skin);
-  leg(20, run + Math.PI);
-  g.save(); g.translate(0, -rise); g.save(); g.translate(-24, -96); g.rotate(.34);
-  round(g, -54, -56, 108, 108, 32, '#e8352e'); g.fillStyle = '#fff'; g.fillRect(-50, 18, 100, 18); g.fillStyle = '#26347f'; g.fillRect(-50, 23, 100, 8); g.restore(); g.restore();
-  leg(-26, run);
-  g.save(); g.translate(34, 98 - rise + Math.abs(sway) * 2); drawHead(skin); g.restore();
+  const leg = (hx, phase, far) => drawLeg(hx, -54 - rise, hx + 18 + 26 * Math.cos(phase), Math.max(0, -Math.sin(phase)) * 13, skin, far);
+  drawTail(skin, -50, -60 - rise, false);
+  leg(14, run + Math.PI, true); leg(-18, run);
+  g.save(); g.translate(0, -rise); g.save(); g.translate(-24, -96); g.rotate(.34); g.translate(24, 136); drawBody(skin); g.restore(); g.restore();
+  g.save(); g.translate(30, 104 - rise + Math.abs(Math.sin(run)) * 2); drawHead(skin); g.restore();
 }
 
 function drawHero() {
@@ -1299,23 +1373,28 @@ function drawHero() {
   g.save(); g.translate(h.x, GROUND - bob - h.lift); g.scale(face() * TUNE.hero.size, TUNE.hero.size); g.rotate(pull ? (state.boss.phase === 'pull' ? -.13 - tug * .1 : 0) : h.v * face() / TUNE.hero.speed * .07 + swing * .1);
   const low = h.duck > .5, back = armSide() < 0 && face() > 0;
   if (low) drawCrouch(skin, state.pace < .3 ? Math.PI : h.walk * 8, (1 - h.duck) * 70); else {
-  const d = h.duck * .5, lo = (a, b) => lerp(a, b, d);      // d = how far he has started to bend
-  shape(g, [[-40, lo(-100, -66)], [-95, lo(-78, -46)], [-150, -22 + sw * 8 * (1 - d)], [-88, lo(-36, -14)], [-34, lo(-42, -14)]], skin);                  // tail
-  for (const k of [-1, 1]) {                                                                                // legs
-    if (k > 0 && h.kickT < .28) { g.save(); g.translate(20, -62); g.rotate(-1.25 * Math.sin(Math.min(1, h.kickT / .2) * Math.PI * .75)); round(g, -22, 0, 46, 66, 14, skin); round(g, -22, 46, 66, 24, 10, skin); g.restore(); continue; }
-    const lx = k * lo(24 + sw * 20, 34), st = h.stompT < TUNE.stomp.time, up = st ? (k > 0 ? (h.stompT < TUNE.stomp.slam ? 52 : 0) : 0) : Math.max(0, k * Math.cos(run)) * 14;
-    round(g, lx - 24, lo(-64, -50) - up, 46, lo(62, 48), 14, skin); round(g, lx - 24, -18 - up, 64, 22 + (up ? 0 : bob), 10, skin);
-  }
-  g.save(); g.translate(-34, lo(-150, -100)); g.rotate(.5 - sw * .25 * (1 - d));                                                // far arm
-  round(g, -16, 0, 32, 56, 15, '#b92620'); g.restore();
-  round(g, lo(-58, -62), lo(-184, -150), lo(112, 116), lo(138, 112), 30, '#e8352e');                         // hockey jersey
-  const belt = lo(-92, -66); g.fillStyle = '#fff'; g.fillRect(lo(-54, -58), belt, lo(104, 112), 20); g.fillStyle = '#26347f'; g.fillRect(lo(-54, -58), belt + 6, lo(104, 112), 8);
+  const d = h.duck * .5, hy = lerp(-96, -62, d);      // d = how far he has started to bend
+  const leg = (k, far) => {                           // k = 1 near leg, -1 far leg
+    const hx = k > 0 ? -6 : -16, stomp = h.stompT < TUNE.stomp.time, kick = k > 0 && h.kickT < .28;
+    let fx = hx + 16 + k * lerp(sw * 22, 26, d), lift = Math.max(0, k * Math.cos(run)) * 16;
+    if (air) { fx = hx + 8 + k * 14; lift = k > 0 ? 24 : 12; }
+    if (stomp) { fx = hx + 16 + k * 22; lift = k > 0 && h.stompT < TUNE.stomp.slam ? 52 : 0; }
+    if (kick) { const s = Math.sin(Math.min(1, h.kickT / .2) * Math.PI * .75); fx = hx + 20 + 70 * s; lift = 50 * s; }
+    drawLeg(hx, hy, fx, lift - (lift ? 0 : bob), skin, far);
+  };
+  drawTail(skin, -46, lerp(-102, -68, d), false);
+  leg(-1, true);
+  g.save(); g.translate(34 * d, 68 * d); heroArm(skin, 20, -156, 52 + sw * 5, -140, '#b92620'); g.restore();          // far arm
+  leg(1);
+  g.save(); g.translate(0, 68 * d); drawBody(skin); g.restore();
   g.save(); g.translate(34 * d, 98 * d); drawHead(skin); g.restore();
   }
   // Throwing arm: straight out, holding the back end of the boomerang with its other point facing forward
-  g.save(); g.translate(low ? (back ? -26 : 8) : back ? -22 : 20, low ? (back ? -84 : -48) : -142); if (back) g.scale(-1, 1); g.rotate(-.14 - swing * .9 + reach * .2);
-  round(g, -8, -16, 52, 32, 15, '#e8352e');
-  if (!state.rang && !pull) drawBoomerang(92, -18, -.12, .9);
+  g.save(); g.translate(low ? (back ? -26 : 8) : back ? -22 : 20, low ? (back ? -84 : -48) : -150); if (back) g.scale(-1, 1); g.rotate(-.14 - swing * .9 + reach * .2);
+  g.lineCap = 'round'; for (const [w, c] of [[38, INK], [28, '#e8352e']]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.moveTo(2, 0); g.lineTo(36, 0); g.stroke(); }
+  g.fillStyle = '#fff'; g.fillRect(29, -14, 6, 28);                                      // white cuff
+  if (!state.rang && !pull) drawBoomerang(92, -7, -.08, .9);
+  nail(62, -8, 14, -2); nail(63, 6, 13, 5);
   round(g, 38, -14, 28, 28, 12, skin); g.restore();
   g.restore();
 }
@@ -1641,13 +1720,13 @@ $('levels').innerHTML = `<div class="cols"><div><h2 id="levels-title">CHOOSE YOU
   <div class="pick">${Object.entries(LEVELS).map(([k, l]) => neon(`data-level="${k}"`, l.name)).join('')}</div><p id="level-note"></p></div>
   <div><div class="signs">${SIGN_SWITCH}</div></div></div><div class="last"><button id="levels-back">Back</button><button id="levels-go" class="neon" aria-label="Start Game"><img alt="" src="${$('go-start').src}"></button></div>`;
 // Settings, opened from the pause screen. Remembered on this phone.
-const SETTINGS = {strength: ['CONTROLLER VISIBILITY', {faint: 'Faint', medium: 'Medium', strong: 'Strong'}], labels: ['LABELS AND ARROWS', {on: 'On', off: 'Off'}], rang: ['BOOMERANG ICON', {on: 'On', off: 'Off'}]};
-const chosen = {strength: 'medium', labels: 'on', rang: 'off'}; try { Object.assign(chosen, JSON.parse(localStorage.getItem('bb-settings'))); } catch {}
+const SETTINGS = {strength: ['CONTROLLER VISIBILITY', {faint: 'Faint', medium: 'Medium', strong: 'Strong'}], labels: ['LABELS AND ARROWS', {on: 'On', off: 'Off'}], rang: ['BOOMERANG ICON', {on: 'On', off: 'Off'}], colour: ['CONTROLLER COLOUR', {yellow: 'Yellow', blue: 'Blue'}]};
+const chosen = {strength: 'medium', labels: 'on', rang: 'off', colour: 'yellow'}; try { Object.assign(chosen, JSON.parse(localStorage.getItem('bb-settings'))); } catch {}
 $('settings').innerHTML = `<h2 id="settings-title">SETTINGS</h2><div class="cols">${Object.entries(SETTINGS).map(([k, [title, o]]) =>
-  `<div class="signs ours${k === 'strength' ? ' three' : ''}"><span>${title}</span>${Object.entries(o).map(([v, t]) => neon(`data-set="${k}" data-to="${v}"`, t)).join('')}</div>`).join('')}<div class="signs">${SIGN_SWITCH}</div></div><button id="settings-back">Back</button><p class="stamp">Version: 2 Jan 2027, 06:49 (Japan)</p>`;
+  `<div class="signs ours${k === 'strength' ? ' three' : ''}"><span>${title}</span>${Object.entries(o).map(([v, t]) => neon(`data-set="${k}" data-to="${v}"`, t)).join('')}</div>`).join('')}<div class="signs">${SIGN_SWITCH}</div></div><button id="settings-back">Back</button><p class="stamp">Version: 2 Jan 2027, 07:01 (Japan)</p>`;
 function showSettings() {
   for (const v of ['faint', 'strong']) stage.classList.toggle(v, chosen.strength === v);
-  stage.classList.toggle('nolabels', chosen.labels === 'off'); stage.classList.toggle('showrang', chosen.rang === 'on');
+  stage.classList.toggle('blue', chosen.colour === 'blue'); stage.classList.toggle('nolabels', chosen.labels === 'off'); stage.classList.toggle('showrang', chosen.rang === 'on');
   for (const b of document.querySelectorAll('[data-set]')) b.setAttribute('aria-pressed', chosen[b.dataset.set] === b.dataset.to);
   for (const b of document.querySelectorAll('#settings .ours')) b.hidden = !touch;      // a computer has no thumb circles
 }
