@@ -432,10 +432,10 @@ function moveFoe(f, dt) {
 }
 // Power-ups: each vehicle gives the one that suits it, and only if he beats it the hard way.
 const POWERS = {
-  jet:   {id: 'speed',  call: 'Throw Up!', name: 'Super Speed',   colour: '#ffd54a', how: 'Throw Up When It Is Right Above You', does: 'Faster Throws And Feet', hint: 'NEXT TIME, THROW UP AT IT!'},
-  tank:  {id: 'shield', call: 'Stomp It For A Shield!', name: 'Invincible',    colour: '#7fdcff', how: 'Stomp It, Do Not Throw',             does: 'Nothing Hurts You',      hint: 'NEXT TIME, STOMP IT!'},
-  heli:  {id: 'heal',   call: 'Jump And Throw!', name: 'Medivac',       colour: '#ff9db0', how: 'Jump And Throw Forward',                 does: 'Slowly Refills Your Health',    hint: 'NEXT TIME, JUMP AND THROW!'},
-  truck: {id: 'double', call: 'Hit It Fast!', name: 'Double Points', colour: '#ffe11a', how: 'Hit It Before Its Second Missile',   does: 'Card Points Count Twice', hint: 'NEXT TIME, HIT IT SOONER!'},
+  jet:   {id: 'speed',  call: 'Throw Up At The Jet For Speed!', lost: 'Super Speed Lost! You Needed To Throw Up', name: 'Super Speed',   colour: '#ffd54a', how: 'Throw Up When It Is Right Above You', does: 'Faster Throws And Feet', hint: 'NEXT TIME, THROW UP AT IT!'},
+  tank:  {id: 'shield', call: 'Stomp The Tank For A Shield!', lost: 'Shield Lost! You Needed To Stomp', name: 'Invincible',    colour: '#7fdcff', how: 'Stomp It, Do Not Throw',             does: 'Nothing Hurts You',      hint: 'NEXT TIME, STOMP IT!'},
+  heli:  {id: 'heal',   call: 'Jump And Throw For Health!', lost: 'Medevac Lost! You Needed To Jump', name: 'Medevac',       colour: '#ff9db0', how: 'Jump And Throw Forward',                 does: 'Slowly Refills Your Health',    hint: 'NEXT TIME, JUMP AND THROW!'},
+  truck: {id: 'double', call: 'Hit The Truck Before Its 2nd Missile!', lost: 'Double Points Lost! Hit It Sooner', name: 'Double Points', colour: '#ffe11a', how: 'Hit It Before Its Second Missile',   does: 'Card Points Count Twice', hint: 'NEXT TIME, HIT IT SOONER!'},
 };
 // Would it work right now? A power-up vehicle flashes only while it can be taken the way it asks. A throw is flown ahead of time to see if it would meet the vehicle.
 function wouldHit(f, lane, v, lift = 0, soon = 0) {
@@ -456,7 +456,7 @@ const on = id => state.power[id] > 0;
 function reward(f, earned) {
   if (!f.power) return;
   const P = POWERS[f.kind];
-  if (!earned) { say(P.hint, f.x, f.y - 100, P.colour, 34); return; }
+  if (!earned) { state.lost = {text: P.lost, colour: P.colour, t: 0}; return; }
   state.power[P.id] = TUNE.power.last[P.id]; state.banner = {text: P.name + '!', colour: P.colour, t: 0};
   burst(f.x, f.y, [P.colour, '#fff'], 16);
 }
@@ -667,6 +667,7 @@ function step(dt) {
   for (const id in s.power) s.power[id] = Math.max(0, s.power[id] - dt);
   if (on('heal') && s.rescue < 0) s.damage = Math.max(0, s.damage - level().health * T.power.heal / T.power.last.heal * dt);      // gives back half the bar
   if (s.banner && (s.banner.t += dt) > 1.3) s.banner = null;
+  if (s.lost && (s.lost.t += dt) > 2.5) s.lost = null;
   h.stompT += dt; h.throwT += dt; h.catchT += dt; h.hurtT += dt; h.shieldT += dt;
 
   // Move forward and back
@@ -830,8 +831,8 @@ const G1 = '#6f8a3a', G2 = '#4e6529', G3 = '#9ab855', DK = '#33384a', GL = '#9be
 const flip = img => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d'); x.scale(-1, 1); x.drawImage(img, -img.width, 0); return c; };
 const wheels = (xs, y) => xs.flatMap(x => [[DK, x, y, 4, 4], [GY, x + 1, y + 1, 2, 2]]);
 const SPRITES = {
-  tank: [0, 1].map(k => sprite(24, 13, [[G2, 0, 4, 9, 2], [GY, 0, 4, 2, 2], [G1, 8, 1, 10, 5], [G3, 9, 1, 8, 1], [G2, 11, 0, 4, 1], [RD, 13, 3, 2, 2],
-    [G1, 3, 6, 20, 3], [G3, 4, 6, 18, 1], [DK, 2, 9, 21, 4], ...[3, 7, 11, 15, 19].map(x => [GY, x, 10, 2, 2]), ...[4, 8, 12, 16, 20].map(x => [GY, x - k * 2, 12, 2, 1])])),
+  tank: [0, 1, 2, 3].map(k => sprite(24, 13, [[G2, 0, 4, 9, 2], [GY, 0, 4, 2, 2], [G1, 8, 1, 10, 5], [G3, 9, 1, 8, 1], [G2, 11, 0, 4, 1], [RD, 13, 3, 2, 2],
+    [G1, 3, 6, 20, 3], [G3, 4, 6, 18, 1], [DK, 2, 9, 21, 4], ...[3, 7, 11, 15, 19].flatMap(x => [[GY, x, 10, 2, 2], [DK, x + [0, 1, 1, 0][k], 10 + [0, 0, 1, 1][k], 1, 1]]), ...[2, 6, 10, 14, 18].flatMap(x => [[GY, x + (4 - k) % 4, 9, 2, 1], [GY, x + k, 12, 2, 1]])])),
   heli: [0, 1].map(k => sprite(21, 11, [[GY, k ? 4 : 1, 0, k ? 6 : 15, 1], [DK, 7, 1, 2, 1], [G2, 13, 4, 7, 2], [G1, 19, 1, 2, 5], [GY, k ? 20 : 18, k ? 1 : 3, k ? 1 : 3, k ? 4 : 1],
     [G1, 2, 2, 12, 6], [G3, 4, 2, 8, 1], [GL, 1, 3, 4, 3], [WH, 2, 3, 1, 1], [RD, 9, 4, 2, 2], [G2, 4, 8, 8, 1], [DK, 5, 9, 1, 1], [DK, 10, 9, 1, 1], [DK, 3, 10, 10, 1]])),
   truck: [0, 1].map(k => sprite(26, 17, [[G2, 8, 12, 18, 2], [G2, 15, 9, 6, 3], [G1, 1, 8, 7, 6], [G3, 1, 8, 7, 1], [GL, 1, 9, 4, 3], [DK, 0, 12, 1, 2],
@@ -998,6 +999,7 @@ const gait = x => (state.scroll + x) / 24 & 3, walk = x => [1, 0, 4, 0][gait(x)]
 
 // ---- Boss 3: the three-headed dragon. Plain red-brown to start with, so the foil one is a real step up. Each head has its own crest colour
 const HEADS = [[-150, -30], [-116, -130], [66, -190]];
+let headOnly = -1;      // set to draw one head on its own
 const dragonAt = (f, lit) => bossArt(660, 600, x => {
   x.translate(-6, 30);                                 // feet at y 215
   const skin = '#a34a2b', deep = '#64302a', light = '#cf7c3e', plate = '#c9ad74', plateDark = '#8a6e44', membrane = eyes === 'wing' ? '#00ff00' : '#43385f', horn = '#f2b21f', tooth = '#fff3cf';
@@ -1022,7 +1024,8 @@ const dragonAt = (f, lit) => bossArt(660, 600, x => {
   if (!dressed) { part(x, 'M-94 20L-66 -18L-34 0L-28 60L-40 134L-76 116Z', plate, 8, () => { for (const y of [22, 56, 90, 124]) wire(x, `M-110 ${y}L0 ${y}`, plateDark, 9); }); for (const [a, b] of [[20, 8], [62, 34], [108, 20], [24, 60]]) part(x, `M${a - 14} ${b}L${a} ${b + 14}L${a + 14} ${b}Z`, light, 0); }
   wing(34, -18, false);
   fore(-52, 6 - step, false); if (dressed) { x.save(); x.translate(-52, step - 6); part(x, 'M-12 58L52 40L90 78L82 136L-12 136Z', JERSEY, 8, () => { x.fillStyle = '#fff'; x.fillRect(-20, 106, 120, 20); x.fillStyle = BAND; x.fillRect(-20, 112, 120, 8); }); x.restore(); } back(72, step, false);
-  for (const i of order) { const [a, b] = HEADS[i], c = ['#2fa9b8', '#b0408c', '#4fc23c'][i], on = lit === i || lit === 3, hide = i === 2 ? '#a03f2a' : skin; x.save(); x.translate(a + sway(i), b);
+  for (const i of order) { if (headOnly >= 0) { if (i !== headOnly) continue; x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, x.canvas.width, x.canvas.height); x.restore(); }
+    const [a, b] = HEADS[i], c = ['#2fa9b8', '#b0408c', '#4fc23c'][i], on = lit === i || lit === 3, hide = i === 2 ? '#a03f2a' : skin; x.save(); x.translate(a + sway(i), b);
     part(x, 'M30 -10L84 -24L66 4L90 26L54 26L46 52L18 26Z', c, 7);                                    // crest
     if (mean > 1) part(x, 'M-58 42L-64 78L-34 46Z', horn, 6); if (mean > 2) part(x, 'M30 8L92 44L40 30Z', horn, 6); part(x, `M14 -36L46 -76L${116 + mean * 15} ${-92 - mean * 13}L82 -58L50 -18Z`, horn, 7); part(x, 'M-8 -42L-2 -80L40 -108L32 -72L26 -34Z', horn, 7);
     if (on) { part(x, 'M-104 0L20 -4L26 34L-20 46L-96 54Z', '#571a33', 7, () => { blob(x, -56, 24, 34, 17, '#ff8a2a'); blob(x, -58, 24, 17, 9, '#ffe98a'); }); part(x, 'M-116 58L-30 38L16 12L32 24L4 54L-40 66L-112 78Z', hide, 7); fangs(x, [[-98, 58], [-74, 52], [-50, 47]], 15, -18, tooth); }
@@ -1039,6 +1042,8 @@ const AT = [butterflyAt, turtleAt, dragonAt], RAW = [BUTTERFLY, TURTLE], coats =
 const once = (key, make) => coats[key] ??= make(), pixels = c => c.getContext('2d').getImageData(0, 0, c.width, c.height);
 const special = (sp, f, lit, e, d, tier = 0) => { eyes = e; dressed = d; mean = tier; try { return AT[sp](f, lit); } finally { eyes = ''; dressed = false; mean = 0; } };
 const rawArt = (sp, f, lit = -1, tier = 0) => tier ? once(['raw', sp, f, lit, tier].join(), () => special(sp, f, lit, '', false, tier)) : sp === 2 ? DRAGON[f][lit + 1] : RAW[sp][f];
+// One head by itself, the shape used to turn it pink
+const headArt = (f, lit, i, tier) => once(['head', f, lit, i, tier].join(), () => { headOnly = i; try { return special(2, f, lit, '', false, tier); } finally { headOnly = -1; } });
 const bright = (d, i) => d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11;
 const cuts = sp => once('cut' + sp, () => { const d = pixels(rawArt(sp, 0)).data, all = []; for (let i = 0; i < d.length; i += 4) if (d[i + 3] && bright(d, i) > 60) all.push(bright(d, i)); all.sort((p, q) => p - q); return [.1, .32, .6, .86].map(q => all[all.length * q | 0]); });
 function coat(sp, tier, f = 0, lit = -1) {
@@ -1130,7 +1135,7 @@ const BADGE = Object.fromEntries(Object.entries({
   double: ['..............', '........YYYY..', '.......YYYYYY.', '.......YY..YY.', '...........YY.', 'YY..YY....YYY.', 'YYYYYY...YYY..', '.YYYY...YYY...', '.YYYY..YYY....', 'YYYYYY.YYYYYY.', 'YY..YY.YYYYYY.', '..............'],
 }).map(([id, rows]) => [id, sprite(18, 18, [[WH, 0, 0, 18, 18], ['#14224f', 1, 1, 16, 16], ...pixelArt(rows, {Y: '#ffe11a', S: '#eaf1fb', B: '#3f7fe0', L: '#8cc6ff', R: '#ff4f63', W: '#fff'}, 2, 2 + (14 - rows.length >> 1))])]));
 const picture = f => f.kind === 'heli' ? SPRITES[f.phase === 'out' ? 'heliBack' : 'heli'][state.time * 18 & 1]
-  : f.kind === 'tank' ? SPRITES.tank[state.time * 7 & 1] : SPRITES[f.kind];
+  : f.kind === 'tank' ? SPRITES.tank[state.time * 14 & 3] : SPRITES[f.kind];
 const stamp = (img, x, y, h = img.height, z = PX) => g.drawImage(img, fine(x - img.width * z / 2), fine(y - img.height * z / 2 + (img.height - h) * z), img.width * z, h * z);
 
 // Three tiling layers, 1920 by 720, the size the final backgrounds will be.
@@ -1263,9 +1268,9 @@ function drawTail(skin, x0, y0, flat) {
   speckle(spine.slice(1, 9).map(([x, y, w], i) => [x - 3, y + (i % 2 ? -w * .5 : w * .1), 7]), light);
 }
 // One leg: thigh forward to the knee, shin back to the hock, long foot forward to the claws. (fx, lift) is where the toes are.
-function drawLeg(hx, hy, fx, lift, skin, far) {
+function drawLeg(hx, hy, fx, lift, skin, far, knee) {
   const [main, dark, light] = tones(skin), c = far ? dark : main, ax = fx - 24, ay = -38 - lift, dx = ax - hx, dy = ay - hy, n = Math.hypot(dx, dy) || 1;
-  const out = Math.sqrt(Math.max(500, 44 * 44 - n * n / 4)), kx = hx + dx / 2 + out * dy / n, ky = hy + dy / 2 - out * dx / n;
+  const out = Math.sqrt(Math.max(500, 44 * 44 - n * n / 4)), [kx, ky] = knee || [hx + dx / 2 + out * dy / n, hy + dy / 2 - out * dx / n];
   g.lineCap = g.lineJoin = 'round';
   const bone = (a, b, x, y, w, col) => { g.lineWidth = w; g.strokeStyle = col; g.beginPath(); g.moveTo(a, b); g.lineTo(x, y); g.stroke(); };
   const parts = [[hx, hy, kx, ky, 48], [kx, ky, ax, ay, 30], [ax, ay, fx, -11 - lift, 23]];
@@ -1276,23 +1281,28 @@ function drawLeg(hx, hy, fx, lift, skin, far) {
   if (!far) speckle([[(hx + kx) / 2 - 8, (hy + ky) / 2 - 4], [kx - 8, ky + 4, 6], [(kx + ax) / 2 - 2, (ky + ay) / 2]], light);
 }
 // Neck and hockey jersey, with the number from the sculpt
-function drawBody(skin) {
+function drawBody(skin, noNeck) {
   const [main, dark, light] = tones(skin);
-  lump([[-34, -180], [-36, -222], [-20, -250], [24, -240], [28, -204], [40, -180]], main);
-  speckle([[-24, -226], [-12, -212, 6], [-28, -204, 6], [6, -206]], light);
+  if (!noNeck) { lump([[-34, -180], [-32, -216], [-22, -240], [14, -240], [24, -204], [40, -180]], main);
+  speckle([[-22, -222], [-10, -210, 6], [-26, -204, 6], [6, -206]], light); }
   const torso = [[-24, -192], [-56, -170], [-64, -128], [-66, -88, 1], [46, -84, 1], [54, -120], [48, -166], [28, -192]];
   lump(torso, '#e8352e');
   g.save(); g.beginPath(); torso.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.clip();
   g.fillStyle = '#b92620'; g.beginPath(); g.moveTo(-70, -180); g.quadraticCurveTo(-34, -130, -44, -70); g.lineTo(-80, -70); g.fill();
   g.fillStyle = '#fff'; const m = g.getTransform();
-  if (Math.abs(m.b) < .03) { const rows = [-108, -95].map(y => Math.round(m.transformPoint({x: 0, y}).y)); g.setTransform(1, 0, 0, 1, 0, 0); for (const y of rows) g.fillRect(0, y, g.canvas.width, 2); }
+  if (Math.abs(m.b) < .03) { const rows = [-104, -92].map(y => Math.round(m.transformPoint({x: 0, y}).y)); g.setTransform(1, 0, 0, 1, 0, 0); for (const y of rows) g.fillRect(0, y, g.canvas.width, 2); }
   else { g.fillRect(-90, -110, 180, 8); g.fillRect(-90, -97, 180, 8); }
   g.restore();
   lump(torso, 'rgba(0,0,0,0)');
   lump([[-28, -196, 1], [32, -196, 1], [26, -180], [2, -174], [-24, -182]], '#fff', 5);
-  dots(['111 010 10001', '100 101 11001', '100 111 10101', '100 101 10011', '111 101 10001'], -18, -135);          // CANADA, starting round from the front
-  dots(['111 111', '001 100', '111 111', '100 001', '111 111'], -44, -180);                                    // 25
-  dots(['1111111', '0000000', '1111111'], -44, -150);                                                            // the two rings round his sleeve
+  dots(['111 010 10001 0', '100 101 11001 1', '100 111 10101 1', '100 101 10011 1', '111 101 10001 1'], -5, -130);          // CANADA, starting round from the front
+}
+// His upper arm, from the shoulder to the elbow, with the 25 running down it (turned a quarter, as the arm is)
+const NUMBER = ['1110111', '0010100', '1110111', '1000001', '1110111'], TURNED = [...NUMBER[0]].map((_, c) => NUMBER.map(q => q[c]).reverse().join(''));
+function shoulder(ex, ey) {
+  g.lineCap = 'round';
+  for (const [w, c] of [[40, INK], [30, '#e8352e']]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.moveTo(ex - 16, ey - 26); g.lineTo(ex, ey); g.stroke(); }
+  dots(TURNED, ex - 19, ey - 32);
 }
 // Lettering is set straight onto the chunky pixel grid, one square per dot, so it stays sharp (and never mirrored)
 function dots(rows, x, y) {
@@ -1303,6 +1313,7 @@ function dots(rows, x, y) {
 function drawHead(skin, dazed) {
   const [main, dark, light] = tones(skin);
   const dot = (x, y, r, f) => { g.fillStyle = f; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+  g.save(); g.translate(0, -220); g.scale(.75, .75); g.translate(0, 212);
   lump([[28, -208, 1], [118, -208], [112, -174], [38, -174, 1]], '#b92620', 4);                                    // inside his mouth
   lump([[-6, -208], [30, -188], [70, -176], [112, -176], [114, -160], [92, -151], [36, -152], [0, -170]], main);     // lower jaw
   for (const x of [60, 80, 100]) shape(g, [[x - 8, -175], [x, -190], [x + 8, -175]], '#fffbd0', 3);
@@ -1317,13 +1328,13 @@ function drawHead(skin, dazed) {
     dot(30, -237, 9, '#d5301f'); dot(31, -237, 5, INK); dot(28, -240, 3, '#fff');
     lump([[0, -256], [22, -264], [48, -246, 1], [38, -245, 1], [20, -251]], dark, 4);                              // brow ridge
   }
-  // Mountie hat, tipped back a little
-  g.save(); g.translate(0, -265); g.rotate(-.13);
-  lump([[-36, 0, 1], [-34, -30], [-20, -46], [-2, -38], [4, -34], [10, -40], [26, -44], [36, -26], [36, 0, 1]], '#cf9a60');
-  g.fillStyle = '#96592a'; g.beginPath(); g.ellipse(-16, -30, 6, 9, .4, 0, 7); g.ellipse(18, -30, 6, 9, -.4, 0, 7); g.fill();
-  g.fillStyle = '#3d2110'; g.fillRect(-35, -15, 70, 12);
-  lump([[-74, 2], [-36, -6], [36, -6], [74, 0], [36, 7], [-36, 8]], '#cf9a60');
-  g.restore();
+  // Mountie hat: a tall crown pinched to a single point, and a wide stiff brim
+  g.save(); g.translate(-2, -262); g.rotate(-.1); g.scale(1.18, 1.18);
+  lump([[-34, 0, 1], [-31, -24], [-17, -42], [0, -56, 1], [17, -42], [31, -24], [34, 0, 1]], '#cf9a60');
+  shape(g, [[0, -48], [17, -30], [13, -18], [4, -20]], '#96592a', 0);
+  g.fillStyle = '#3d2110'; g.fillRect(-33, -16, 66, 13);
+  round(g, -76, -5, 152, 14, 7, '#cf9a60', 5);
+  g.restore(); g.restore();
 }
 function star(x, y, r, turn) {
   const p = []; for (let i = 0; i < 10; i++) { const a = turn + i * Math.PI / 5, q = i & 1 ? r * .48 : r; p.push([x + q * Math.sin(a), y - q * Math.cos(a)]); }
@@ -1333,8 +1344,8 @@ function star(x, y, r, turn) {
 function heroArm(skin, x, y, hx, hy, colour) {
   g.lineCap = 'round'; const line = (w, c) => { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.moveTo(x, y); g.lineTo(hx, hy); g.stroke(); };
   line(35, INK); line(25, colour);
-  nail(hx + 16, hy - 6, 13, 2); nail(hx + 15, hy + 7, 12, 6);
   round(g, hx, hy - 12, 24, 24, 11, skin, 5);
+  for (const [u, v] of [[20, -10], [24, 0], [20, 9]]) { nail(hx + u - 3, hy + v, 17, 3); dots(['11'], hx + u + 3, hy + v - 2); }
 }
 // Knocked out: down on one knee, shuddering, crosses for eyes, stars circling his hat. He keeps moving behind the Play Again screen too.
 function drawKnockedOut(h, e) {
@@ -1349,17 +1360,22 @@ function drawKnockedOut(h, e) {
   drawBody(skin);
   const ring = front => { for (let i = 0; i < 4; i++) { const a = t * 3.4 + i * Math.PI / 2, d = Math.sin(a); if (d > 0 === front) star(12 + Math.cos(a) * 112, -312 + d * 24, 21 + d * 4, a * .6); } };
   g.save(); g.translate(0, 8 * e); g.rotate(.05 * e + sway * .07); if (e > .9) ring(false); drawHead(skin, true); if (e > .9) ring(true); g.restore();
-  g.save(); g.translate(20, -142); g.rotate(1.15 * e); heroArm(skin, 0, 0, 44, 0, '#e8352e'); g.restore();
+  shoulder(-4, -150);
+  g.save(); g.translate(-2, -148); g.rotate(1.15 * e); heroArm(skin, 0, 0, 44, 0, '#e8352e'); g.restore();
   g.restore();
 }
 
 // Crouching: knees bent, leaning forward with his head tucked down, still walking. rise = how far he still has to sink
 function drawCrouch(skin, run, rise) {
-  const leg = (hx, phase, far) => drawLeg(hx, -54 - rise, hx + 18 + 26 * Math.cos(phase), Math.max(0, -Math.sin(phase)) * 13, skin, far);
+  const leg = (hx, phase, far) => {                  // folded up: thigh forward, shin back, foot flat on the road
+    const fx = hx + 46 + 13 * Math.cos(phase), lift = Math.max(0, -Math.sin(phase)) * 8, hy = -54 - rise;
+    drawLeg(hx, hy, fx, lift, skin, far, [fx + 6, Math.min(-58, hy - 4) - lift]);
+  };
   drawTail(skin, -50, -60 - rise, false);
-  leg(14, run + Math.PI, true); leg(-18, run);
-  g.save(); g.translate(0, -rise); g.save(); g.translate(-24, -96); g.rotate(.34); g.translate(24, 136); drawBody(skin); g.restore(); g.restore();
-  g.save(); g.translate(30, 104 - rise + Math.abs(Math.sin(run)) * 2); drawHead(skin); g.restore();
+  leg(14, run + Math.PI, true);
+  g.save(); g.translate(0, -rise); g.save(); g.translate(-24, -96); g.rotate(.34); g.translate(24, 122); drawBody(skin, true); g.restore(); g.restore();
+  leg(-26, run);                                      // the near leg in front of the jersey, so the fold of it shows
+  g.save(); g.translate(48, 108 - rise + Math.abs(Math.sin(run)) * 2); drawHead(skin); g.restore();
 }
 
 function drawHero() {
@@ -1384,18 +1400,21 @@ function drawHero() {
   };
   drawTail(skin, -46, lerp(-102, -68, d), false);
   leg(-1, true);
-  g.save(); g.translate(34 * d, 68 * d); heroArm(skin, 20, -156, 52 + sw * 5, -140, '#b92620'); g.restore();          // far arm
+  g.save(); g.translate(34 * d, 68 * d); heroArm(skin, 26, -122, 46 + sw * 12, -98 - sw * 5, '#b92620'); g.restore();          // far arm
   leg(1);
   g.save(); g.translate(0, 68 * d); drawBody(skin); g.restore();
   g.save(); g.translate(34 * d, 98 * d); drawHead(skin); g.restore();
   }
   // Throwing arm: straight out, holding the back end of the boomerang with its other point facing forward
-  g.save(); g.translate(low ? (back ? -26 : 8) : back ? -22 : 20, low ? (back ? -84 : -48) : -150); if (back) g.scale(-1, 1); g.rotate(-.14 - swing * .9 + reach * .2);
-  g.lineCap = 'round'; for (const [w, c] of [[38, INK], [28, '#e8352e']]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.moveTo(2, 0); g.lineTo(36, 0); g.stroke(); }
-  g.fillStyle = '#fff'; g.fillRect(29, -14, 6, 28);                                      // white cuff
-  if (!state.rang && !pull) drawBoomerang(92, -7, -.08, .9);
-  nail(62, -8, 14, -2); nail(63, 6, 13, 5);
-  round(g, 38, -14, 28, 28, 12, skin); g.restore();
+  const ax = low ? (back ? -26 : 8) : back ? -22 : 20, ay = low ? (back ? -90 : -76) : -153;
+  shoulder(ax + (back ? 24 : -24), ay - 1);
+  g.save(); g.translate(ax, ay); if (back) g.scale(-1, 1); g.rotate(-.14 - swing * .9 + reach * .2);
+  g.lineCap = 'round'; for (const [w, c] of [[36, INK], [26, '#e8352e']]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.moveTo(-18, 0); g.lineTo(36, 0); g.stroke(); }
+  g.fillStyle = '#fff'; g.fillRect(-4, -13, 6, 26); g.fillRect(10, -13, 6, 26);                   // the sleeve's two rings
+  if (!state.rang && !pull) drawBoomerang(92, -4, -.08, .9);
+  round(g, 38, -14, 28, 28, 12, skin);
+  for (const [u, v] of [[62, -10], [64, 0], [62, 10]]) { nail(u - 3, v, 17, 3); dots(['11'], u + 3, v - 2); }
+  g.restore();
   g.restore();
 }
 
@@ -1405,7 +1424,7 @@ function outlined(text, x, y, size, fill, align = 'center') {
 }
 
 const pinkOnes = new Map();
-const pinkArt = img => { let c = pinkOnes.get(img); if (!c) { c = blank(img); const q = c.getContext('2d'); q.drawImage(img, 0, 0); q.globalCompositeOperation = 'source-atop'; q.globalAlpha = .6; q.fillStyle = '#ff1fa8'; q.fillRect(0, 0, c.width, c.height); pinkOnes.set(img, c); } return c; };
+const pinkArt = img => { let c = pinkOnes.get(img); if (!c) { c = blank(img); const q = c.getContext('2d'); q.drawImage(img, 0, 0); q.globalCompositeOperation = 'source-atop'; q.globalAlpha = .64; q.fillStyle = '#ff1fa8'; q.fillRect(0, 0, c.width, c.height); pinkOnes.set(img, c); } return c; };
 function drawBoss(b) {
   if ((b.frame === 3 || b.frame === 5) && b.guard && !b.squat) { const k = TUNE.shell.size; g.save(); g.translate(b.x * (1 - k), GROUND * (1 - k)); g.scale(k, k); b.squat = true; drawBoss(b); b.squat = false; g.restore(); return; }      // tucked in, it sits low enough to jump on
   const size = b.size ?? 1, z = BPX * size, shake = b.hurtT < .2 || b.phase === 'pull' ? (state.time * 30 & 1) * 6 - 3 : 0, img = bossPicture(b), x = b.x + shake;
@@ -1415,8 +1434,10 @@ function drawBoss(b) {
   if (b.dazed > 0 && b.phase === 'fight') for (let i = 0; i < 4; i++) { const a = state.time * 4 + i * Math.PI / 2; star(b.x - 75 + Math.cos(a) * 80, b.y - 130 + Math.sin(a) * 20, 20, a * .6); }
   if (b.phase === 'fight') { g.fillStyle = INK; const y = Math.max(66, b.y - b.B.top); g.fillRect(x - 85, y, 170, 22); g.fillStyle = '#fff'; g.fillRect(x - 80, y + 5, 160, 12); g.fillStyle = '#e8352e'; g.fillRect(x - 80, y + 5, 160 * b.hp / b.max, 12);
     if (b.power) b.power.forEach((q, i) => {
-      if (q < .75 || state.time * (q < 1 ? 4 : 7) % 1 > .62) return; const c = headAt(b, i); g.save(); g.beginPath(); g.ellipse(c.x - 32, c.y + 2, 122, 62, -.08, 0, 7); g.ellipse(c.x + 50, c.y - 52, 74, 52, 0, 0, 7); g.clip();
-      const e = rim(bossCoat(b), '#ff1fa8'); for (const [u, v] of [[-5, 0], [5, 0], [0, -5], [0, 5]]) stamp(e, x + u, b.y + v, undefined, z); stamp(pinkArt(bossCoat(b)), x, b.y, undefined, z); g.restore();
+      if (q < .75 || q < 1 && state.time * 4 % 1 > .62) return;
+      const head = headArt(b.frame % 3, b.head ?? -1, i, b.tier), e = rim(head, '#ff1fa8'), w = rim(head, '#fff');
+      if (q >= 1) for (const [u, v] of [[-7, 0], [7, 0], [0, -7], [0, 7], [-5, -5], [5, 5], [-5, 5], [5, -5]]) stamp(state.time * 7 % 1 < .5 ? w : e, x + u, b.y + v, undefined, z);
+      for (const [u, v] of [[-3, 0], [3, 0], [0, -3], [0, 3]]) stamp(e, x + u, b.y + v, undefined, z); stamp(pinkArt(head), x, b.y, undefined, z);
     });
     if (b.power) b.power.forEach((q, i) => { if (q >= 1) outlined(PINK_HOW[i], i === 2 ? Math.min(W - 145, b.x + 190) : b.x + [-300, -265][i], b.y + [-75, -190, -215][i], 32, '#ff9df0'); });
     if (b.act && (b.warn || b.actT < .5)) outlined(b.act.name, Math.min(W - 190, b.x - (b.B.feet ? 10 : 40)), y < 110 ? y + 54 : Math.max(97, y - 34), 43 * Math.min(1, .6 + (b.act.warn - b.warn) * 4), '#ffe11a');
@@ -1484,7 +1505,6 @@ function draw() {
       if (lit) parts(i => rim(i, '#ffe11a')); parts(i => i);
     } else { const i = picture(f); if (lit) stamp(rim(i, '#ffe11a'), f.x, f.y); stamp(i, f.x, f.y); }
     if (f.power) stamp(BADGE[POWERS[f.kind].id], f.x + (f.kind === 'truck' ? 60 : 0), f.y + (f.kind === 'jet' ? 72 : -78) + 6 * Math.sin(s.time * 8), undefined, 3.5);
-    if (f.power && f.x < W - 60) outlined(POWERS[f.kind].call, Math.max(190, f.x), f.y + (f.kind === 'jet' ? 138 : -152), now ? 50 : 36, now ? POWERS[f.kind].colour : '#dfe5f2');
   };
   const front = f => ripe.has(f) && f.kind === 'tank';      // he stands over a tank he can stomp, so draw that one in front of him
   for (const f of s.foes) if (!front(f)) vehicle(f);
@@ -1553,12 +1573,19 @@ function draw() {
     Object.values(POWERS).filter(p => on(p.id)).forEach((p, i) => {
       const t = s.power[p.id], y = 104 + i * ROW, low = t <= 1 && s.time * 8 % 1 < .5, beat = t % 1 > .8 ? 12 : 0; stamp(BADGE[p.id], 50 + L, y, undefined, 3.4); outlined(p.name, 94 + L, y - 18, 35, p.colour, 'left');
       g.fillStyle = INK; g.fillRect(92 + L, y + 4, 242, 32); g.fillStyle = '#59617f'; g.fillRect(97 + L, y + 9, 232, 22); g.fillStyle = low ? '#fff' : p.colour; g.fillRect(97 + L, y + 9, 232 * t / TUNE.power.last[p.id], 22);
-      outlined(Math.ceil(t), 344 + L, y + 4, 66 + beat, low ? p.colour : '#fff', 'left');
+      g.font = 'italic 900 35px Archivo,sans-serif'; outlined(Math.ceil(t), Math.max(344, 108 + g.measureText(p.name).width) + L, y + 4, 66 + beat, low ? p.colour : '#fff', 'left');
     });
   }
   if (s.ally && s.mode !== 'start') {                   // who is helping, and for how much longer
     const a = s.ally, y = 92 + Object.values(POWERS).filter(p => on(p.id)).length * ROW, L = edgeL + 16; outlined(a.sp === 1 ? `${a.name}: ${a.blocks} Block${a.blocks === 1 ? '' : 's'} Left` : a.name, L, y - 9, 28, TIER_COLOUR[a.tier], 'left');
     g.fillStyle = INK; g.fillRect(L, y + 10, 252, 14); g.fillStyle = TIER_COLOUR[a.tier]; g.fillRect(L + 3, y + 13, 246 * Math.max(0, 1 - a.t / TUNE.recruit.time), 8);
+  }
+  // What the power-up vehicle wants, or which power just got away: along the bottom of the road, where nothing walks in front of it
+  if (s.mode !== 'start' && s.rescue < 0 && s.ko < 0) {
+    const near = s.foes.filter(f => f.power && f.x < W - 60 && f.x > 0), f = near.find(q => takeable(q)) || near[0], now = f && takeable(f), P = f && POWERS[f.kind];
+    const text = s.lost ? s.lost.text : f && P.call, size = s.lost ? 40 : now ? 44 : 34;
+    if (text) { g.font = `italic 900 ${size}px Archivo,sans-serif`; const half = g.measureText(text).width / 2; outlined(text, W / 2 + 24, 650, size, s.lost ? '#fff' : now ? P.colour : '#dfe5f2');
+      stamp(BADGE[s.lost ? Object.values(POWERS).find(q => q.lost === s.lost.text).id : P.id], W / 2 - half - 16, 650, undefined, 2.8); }
   }
   if (s.banner && s.rescue < 0 && s.ko < 0) outlined(s.banner.text, W / 2, 180, (s.banner.size || 76) * Math.min(1, .5 + (s.banner.t - (s.banner.t0 ??= s.banner.t)) * 4), s.banner.colour);
   // How to beat the shell, and the wind, until he has done it once
@@ -1723,7 +1750,7 @@ $('levels').innerHTML = `<div class="cols"><div><h2 id="levels-title">CHOOSE YOU
 const SETTINGS = {strength: ['CONTROLLER VISIBILITY', {faint: 'Faint', medium: 'Medium', strong: 'Strong'}], labels: ['LABELS AND ARROWS', {on: 'On', off: 'Off'}], rang: ['BOOMERANG ICON', {on: 'On', off: 'Off'}], colour: ['CONTROLLER COLOUR', {yellow: 'Yellow', blue: 'Blue'}]};
 const chosen = {strength: 'medium', labels: 'on', rang: 'off', colour: 'yellow'}; try { Object.assign(chosen, JSON.parse(localStorage.getItem('bb-settings'))); } catch {}
 $('settings').innerHTML = `<h2 id="settings-title">SETTINGS</h2><div class="cols">${Object.entries(SETTINGS).map(([k, [title, o]]) =>
-  `<div class="signs ours${k === 'strength' ? ' three' : ''}"><span>${title}</span>${Object.entries(o).map(([v, t]) => neon(`data-set="${k}" data-to="${v}"`, t)).join('')}</div>`).join('')}<div class="signs">${SIGN_SWITCH}</div></div><button id="settings-back">Back</button><p class="stamp">Version: 2 Jan 2027, 07:01 (Japan)</p>`;
+  `<div class="signs ours${k === 'strength' ? ' three' : ''}"><span>${title}</span>${Object.entries(o).map(([v, t]) => neon(`data-set="${k}" data-to="${v}"`, t)).join('')}</div>`).join('')}<div class="signs">${SIGN_SWITCH}</div></div><button id="settings-back">Back</button><p class="stamp">Version: 2 Jan 2027, 07:31 (Japan)</p>`;
 function showSettings() {
   for (const v of ['faint', 'strong']) stage.classList.toggle(v, chosen.strength === v);
   stage.classList.toggle('blue', chosen.colour === 'blue'); stage.classList.toggle('nolabels', chosen.labels === 'off'); stage.classList.toggle('showrang', chosen.rang === 'on');
