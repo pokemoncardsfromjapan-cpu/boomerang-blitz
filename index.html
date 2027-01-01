@@ -36,6 +36,7 @@ button:focus-visible,label:focus-within{outline:4px solid #fff;outline-offset:3p
 .nolabels .labels,#stage:not(.showrang) #mid-rang{display:none}
 #throws.out{opacity:.6}
 #capture{position:absolute;right:max(16px,var(--ir));bottom:max(16px,var(--ib));width:clamp(104px,31cqh,140px);height:clamp(104px,31cqh,140px);border-radius:50%;padding:0;background:#35c3e8d9;border:4px solid #fff;color:#0d1f4a;font:italic 900 17px/1 Archivo,system-ui,sans-serif;touch-action:none}
+#capture.now{background:#ffe11a;animation:now .45s ease-in-out infinite alternate}@keyframes now{from{box-shadow:0 0 0 0 #ffe11a}to{box-shadow:0 0 0 12px #ffe11a59,0 0 26px 10px #ffe11a}}
 #capture.on{background:#fff;transform:scale(.94)}
 #top{position:absolute;right:max(12px,var(--ir));top:12px;display:flex;gap:8px;z-index:4}
 #top button{width:44px;height:44px;border-radius:12px;background:#1d2257d9;border:2px solid #fff;display:grid;place-content:center;padding:0}
@@ -1062,12 +1063,13 @@ function drawCapture(b) {
     g.fillStyle = '#fff'; for (let i = 0; i < 16; i++) { const t = (state.time * 2.1 + i * .37) % 1, n = 1 - t; g.globalAlpha = Math.min(1, t * 3); g.fillRect(grid(x0 + (far + 30) * n), grid(c.y + Math.sin(i * 2.4) * wide(n) * .85), 10, 10); } g.globalAlpha = 1;
   }
   stamp(CUBE[state.time * 8 & 1], c.x, c.y, undefined, big);
-  const line = (text, y, size, fill) => outlined(text, W / 2 + 60, y, size, fill), tapName = touch ? 'Tap Capture' : 'Tap Space';
-  if (b.phase === 'beat') { line('Capture The Boss!', 170, 80 * Math.min(1, .5 + b.t * 3), '#9ff0ff'); line('Card Points Pull It Halfway', 245, 42, '#ffe11a'); line(`Then ${tapName} Fast!`, 298, 42, '#fff'); }
+  const line = (text, y, size, fill) => outlined(text, W / 2 + 60, y, size, fill);
+  $('capture').classList.toggle('now', b.phase === 'pull' && !!b.manual);      // the button turns yellow and pulses when it's time to tap
+  if (b.phase === 'beat') { line('Capture The Boss!', 170, 80 * Math.min(1, .5 + b.t * 3), '#9ff0ff'); line('Card Points Pull It Halfway', 245, 42, '#ffe11a'); line(`Then Rapid Tap ${touch ? 'The Capture Button' : 'The Space Key'}!`, 298, 42, '#fff'); }
   if (b.phase === 'caught') { line('Captured!', 180, 96 * Math.min(1, .4 + b.t * 3), '#9ff0ff'); line(`+${b.B.prize} Card Points`, 260, 50, '#ffe11a'); }
   if (b.phase === 'gone') line('It Got Away!', 180, 84, '#ffb3a8');
   if (b.phase !== 'pull') return;
-  if (b.manual) line(`${tapName} Fast!`, 150, 76 + (b.tapT < .1 ? 8 : 0), state.time * 5 % 1 < .5 ? '#fff' : '#9ff0ff'); else line('Card Points Pulling!', 150, 50, '#ffe11a');
+  if (b.manual) line(touch ? 'Rapid Tap To Capture!' : 'Rapid Tap Space To Capture!', 150, (touch ? 76 : 62) + (b.tapT < .1 ? 8 : 0), state.time * 5 % 1 < .5 ? '#fff' : '#9ff0ff'); else line('Card Points Pulling!', 150, 50, '#ffe11a');
   g.fillStyle = INK; g.fillRect(W / 2 - 145, 196, 410, 36); g.fillStyle = '#fff'; g.fillRect(W / 2 - 140, 201, 400, 26); g.fillStyle = b.pull < .2 && state.time * 8 % 1 < .5 ? '#e8352e' : '#35c3e8'; g.fillRect(W / 2 - 140, 201, 400 * b.pull, 26);
   g.fillStyle = INK; g.fillRect(W / 2 + 58, 190, 5, 48);      // the halfway mark
 }
@@ -1343,7 +1345,7 @@ const HOW = {
   'Power-Ups': () => cells(`<p>Vehicles With A Flashing Outline Carry A Power-Up. Each One Lasts 5 Seconds.</p>` + [['heli', 'Helicopter'], ['tank', 'Tank'], ['jet', 'Jet'], ['truck', 'Missile Truck']]
     .map(([k, n]) => cell(BADGE[POWERS[k].id], POWERS[k].name, POWERS[k].does, `${n}: ${POWERS[k].how}`, true)).join('')),
   Bosses: () => cells(`<p>Three Streets, And A Boss At The End Of Each One.</p>` + [[BUTTERFLY[0], '1. Beat The Boss', 'One Hit Per Throw', 'Jump, Crouch, Or Knock Its Cards Down'], [CUBE[0], '2. Pull It In', 'Card Points Pull It Halfway', 'No Points? You Have To Tap Even More'],
-    [BADGE.speed, `3. Tap ${touch ? 'Capture' : 'Space'}`, 'Tap Fast To Pull It The Rest', 'Tap Too Slowly And The Boss Escapes'], [BIG_CARD, '4. Catch It', 'Win Bonus Card Points', 'If It Escapes, You Miss The Bonus']].map(q => cell(...q, true)).join('')),
+    [BADGE.speed, '3. Rapid Tap To Capture', touch ? 'Hit The Capture Button' : 'Hit The Space Key', 'Tap Too Slowly And The Boss Escapes'], [BIG_CARD, '4. Catch It', 'Win Bonus Card Points', 'If It Escapes, You Miss The Bonus']].map(q => cell(...q, true)).join('')),
 };
 function showHow(page = 'Controls') {
   const paused = state.mode === 'pause';
