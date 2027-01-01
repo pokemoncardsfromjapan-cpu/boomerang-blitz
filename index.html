@@ -243,7 +243,9 @@ const smooth = t => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t
 const lerp = (a, b, t) => a + (b - a) * t;
 // Which way he faces: he turns round while a backwards throw is out. d = -1 backwards, 1 forwards, 0 straight up or down
 const AIM = {up: ['up', 0], high: ['high', 1], mid: ['mid', 1], low: ['low', 1], down: ['down', 0], backlow: ['low', -1], back: ['mid', -1], backhigh: ['high', -1]};
-const face = () => 1, armSide = () => state.rang?.d < 0 ? -1 : 1;      // he always faces forward; only his arm goes back
+// He always faces the enemy, even walking back. Throwing backwards on its own is a no-look trick shot: only his arm goes back.
+// Holding Back during a backwards throw turns him round for it, until he catches the boomerang again.
+const face = () => state.rang?.turn ? -1 : 1, armSide = () => state.rang?.d < 0 ? -1 : 1, holdsBack = () => input.left || input.pad < 0;
 const hand = (f = armSide()) => ({x: state.hero.x + 135 * f, y: GROUND - 205 + 105 * state.hero.duck - state.hero.lift});
 
 function throwBoomerang(lane) {
@@ -260,7 +262,7 @@ function throwBoomerang(lane) {
   // Jumping lifts the up, high and mid throws with him. Low still aims at the ground.
   const lift = state.hero.lift, aim = tall === 'low' ? TUNE.lanes.low : tall === 'down' ? 606
     : tall === 'up' ? T.top : Math.max(T.top, TUNE.lanes[tall] - lift);
-  state.rang = {lane, tall, d, reach, aim, air: lift > 0, time: (tall === 'up' ? T.upTime : tall === 'down' ? .42 : T.time * (.45 + .55 * reach / T.reach)) / (on('speed') ? TUNE.power.throwSpeed : 1), t: 0, from, x: from.x, y: from.y, trail: []};
+  state.rang = {lane, tall, d, turn: d < 0 && holdsBack(), reach, aim, air: lift > 0, time: (tall === 'up' ? T.upTime : tall === 'down' ? .42 : T.time * (.45 + .55 * reach / T.reach)) / (on('speed') ? TUNE.power.throwSpeed : 1), t: 0, from, x: from.x, y: from.y, trail: []};
   state.hero.throwT = 0;
 }
 
@@ -535,16 +537,18 @@ function step(dt) {
   // Boomerang
   const r = s.rang;
   if (r) {
-    r.t += dt; Object.assign(r, rangPosition(r));
+    r.t += dt; Object.assign(r, rangPosition(r)); if (r.d < 0 && r.t < .15 && holdsBack()) r.turn = true;      // both thumbs rarely land at the very same moment
+    const trick = q => { if (r.d < 0) r.trick ??= {x: q.x, y: q.y - 150}; };
+    if (r.trick && !r.turn && !r.praised && r.t >= .15) { r.praised = true; say('Trick Shot!', r.trick.x, r.trick.y, '#ff8df5', 50); }
     r.trail.push({x: r.x, y: r.y}); if (r.trail.length > 16) r.trail.shift();
     for (const f of s.foes) if (!f.gone && touches(r, T.boomerang.radius, f)) {
-      f.gone = true; burst(f.x, f.y, FIRE, 12); score(T.foes[f.kind].points, f.x, f.y - 50);
+      f.gone = true; burst(f.x, f.y, FIRE, 12); score(T.foes[f.kind].points, f.x, f.y - 50); trick(f);
       reward(f, f.kind === 'jet' ? r.lane === 'up' : f.kind === 'heli' ? r.air : f.kind === 'truck' && f.stop + (f.phase === 'aim') < 2);
     }
     // One throw hits the boss or its cards, never both
     if (s.boss?.phase === 'fight' && !r.spent && touches(r, T.boomerang.radius, s.boss)) { r.spent = 'boss'; bossHit(); if (capturing()) return; }
     for (const b of [...s.shots, ...s.bombs]) if (!b.gone && !(s.boss && r.spent === 'boss') && touches(r, T.boomerang.radius, b)) {
-      b.gone = true; r.spent = 'card'; burst(b.x, b.y, FIRE, 6); score(1, b.x, b.y - 30);
+      b.gone = true; r.spent = 'card'; burst(b.x, b.y, FIRE, 6); score(1, b.x, b.y - 30); trick(b);
     }
     if (r.t >= r.time) {
       s.rang = null; h.catchT = 0;
@@ -990,7 +994,7 @@ function drawHero() {
   const swing = h.throwT < .22 ? Math.sin(h.throwT / .22 * Math.PI) : 0;
   const reach = h.catchT < .15 ? 1 : 0;
   g.save(); g.translate(h.x, GROUND - bob - h.lift); g.scale(face() * TUNE.hero.size, TUNE.hero.size); g.rotate(pull ? (state.boss.phase === 'pull' ? -.13 - tug * .1 : 0) : h.v * face() / TUNE.hero.speed * .07 + swing * .1);
-  const low = h.duck > .5, back = armSide() < 0;
+  const low = h.duck > .5, back = armSide() < 0 && face() > 0;
   if (low) drawCrouch(skin, sw); else {
   const d = h.duck * .5, lo = (a, b) => lerp(a, b, d);      // d = how far he has started to bend
   shape(g, [[-40, lo(-100, -66)], [-95, lo(-78, -46)], [-150, -22 + sw * 8 * (1 - d)], [-88, lo(-36, -14)], [-34, lo(-42, -14)]], skin);                  // tail
@@ -1283,8 +1287,8 @@ for (const b of document.querySelectorAll('[data-signs]')) b.addEventListener('c
 for (const b of document.querySelectorAll('[data-level]')) b.addEventListener('click', () => { state.level = b.dataset.level; showChoices(); });
 $('levels-go').addEventListener('click', () => { newGame(); showView('card'); play(); });
 $('levels-back').addEventListener('click', () => showView('card')); $('change').addEventListener('click', () => showView('levels')); showChoices();
-const throwText = () => !touch ? 'The keys around <b>S</b> throw the way they sit: <b>W</b> up, <b>D</b> forward, <b>A</b> behind you, and so on.'
-  : 'Right thumb: touch a slice of the circle to throw that way, even behind you.';
+const throwText = () => !touch ? 'The keys around <b>S</b> throw the way they sit: <b>W</b> up, <b>D</b> forward, <b>A</b> behind you, and so on. Hold <b>←</b> too and he turns round.'
+  : 'Right thumb: touch a slice of the circle to throw that way, even behind you. Hold Back too and he turns round.';
 const cells = list => `<div class="foes">${list}</div>`, cell = (img, name, a, b, yellowFirst) => `<div><img alt="" src="${img.toDataURL()}"><b>${name}</b>${yellowFirst ? `<em>${a}</em>${b}` : `${a}<em>${b}</em>`}</div>`;
 const HOW = {
   Controls: () => `
