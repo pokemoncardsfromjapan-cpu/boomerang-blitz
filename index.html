@@ -894,7 +894,7 @@ function glare(x, a, b, w, h, c, skin, side = 0) {
   x.save(); if (mean) { const far = a + m * 200; x.clip(new Path2D(`M${x0 - m * 40} ${y0 + 40 * slope}L${far} ${at(far)}L${far} ${b + 200}L${x0 - m * 40} ${b + 200}Z`)); }
   if (eyes === 'mark') { const p = new Path2D(q); x.fillStyle = x.strokeStyle = '#ff00ff'; x.lineWidth = 4; x.fill(p); x.restore(); return; }
   part(x, q, c, 5, () => { if (w > 18) { x.fillStyle = LINE; x.fillRect(a - w * .3, b - h, 9, h * 2.2); } }); x.restore();
-  if (mean) wire(x, `M${x0} ${y0}L${x1} ${at(x1)}`, LINE, side ? step4(0, 7, 9.5, 12) : step4(0, 5, 6, 7));
+  if (mean) wire(x, `M${x0} ${y0}L${x1} ${at(x1)}`, LINE, side ? step4(0, 7, 9.5, 12) : step4(0, 5, 6, 14));
 }
 // Teeth and claws: a row of triangles. h below zero points up
 const fangs = (x, list, w, h, c = '#fff3cf') => { w *= step4(.85, 1, 1.15, 1.3); h *= step4(.6, 1, 1.4, 1.8); for (const [a, b] of list) part(x, `M${a - w / 2} ${b}L${a + w / 2} ${b}L${a} ${b + h}Z`, c, 4); };
@@ -1640,7 +1640,7 @@ $('levels').innerHTML = `<div class="cols"><div><h2 id="levels-title">CHOOSE YOU
 const SETTINGS = {strength: ['CONTROLLER VISIBILITY', {faint: 'Faint', medium: 'Medium', strong: 'Strong'}], labels: ['LABELS AND ARROWS', {on: 'On', off: 'Off'}], rang: ['BOOMERANG ICON', {on: 'On', off: 'Off'}]};
 const chosen = {strength: 'medium', labels: 'on', rang: 'off'}; try { Object.assign(chosen, JSON.parse(localStorage.getItem('bb-settings'))); } catch {}
 $('settings').innerHTML = `<h2 id="settings-title">SETTINGS</h2><div class="cols">${Object.entries(SETTINGS).map(([k, [title, o]]) =>
-  `<div class="signs ours${k === 'strength' ? ' three' : ''}"><span>${title}</span>${Object.entries(o).map(([v, t]) => neon(`data-set="${k}" data-to="${v}"`, t)).join('')}</div>`).join('')}<div class="signs">${SIGN_SWITCH}</div></div><button id="settings-back">Back</button><p class="stamp">Version: 2 Jan 2027, 06:06 (Japan)</p>`;
+  `<div class="signs ours${k === 'strength' ? ' three' : ''}"><span>${title}</span>${Object.entries(o).map(([v, t]) => neon(`data-set="${k}" data-to="${v}"`, t)).join('')}</div>`).join('')}<div class="signs">${SIGN_SWITCH}</div></div><button id="settings-back">Back</button><p class="stamp">Version: 2 Jan 2027, 06:09 (Japan)</p>`;
 function showSettings() {
   for (const v of ['faint', 'strong']) stage.classList.toggle(v, chosen.strength === v);
   stage.classList.toggle('nolabels', chosen.labels === 'off'); stage.classList.toggle('showrang', chosen.rang === 'on');
