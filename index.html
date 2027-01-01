@@ -394,6 +394,7 @@ function score(n, x, y, text) {
 }
 /* ---------- The boss: fight it, then pull it into the capture cube ---------- */
 const capturing = () => state.boss && !['in', 'fight'].includes(state.boss.phase);
+const caughtCube = t => { const c = cubeSpot(), e = smooth(t / .7); return {x: lerp(c.x, W / 2 + 60, e), y: lerp(c.y, 440, e), z: lerp(PX, 11, e)}; };
 const cubeSpot = () => ({x: state.hero.x + 150, y: GROUND - 235});
 // One boss per street. feet = how far its feet are below its middle (none: it flies). more = extra hits, prize = card points for catching it.
 const BOSSES = [
@@ -466,12 +467,16 @@ function stepCapture(dt) {
       Object.assign(b, {phase: 'caught', t: 0, pull: 1}); s.caught++; s.score = Math.round(s.score) + b.B.prize; const c = cubeSpot(); burst(c.x, c.y, ['#9ff0ff', '#fff'], 22);
       for (let i = 0; i < 14; i++) s.cards.push({x0: c.x, y0: c.y, x: c.x, y: c.y, t: -i * .06, spin: i});
     } else if (b.pull <= 0) { s.score = Math.round(s.score); Object.assign(b, {phase: 'gone', t: 0}); }
-  } else if (b.t > 2.4) {                               // on to the next street
+  } else if (b.t > (b.phase === 'caught' ? 3.4 : 2.4)) {      // on to the next street
     s.score = Math.round(s.score); s.boss = null; s.road = 0; if (s.street === BOSSES.length) { gameOver(true); return; }
     s.street++; s.nextFoe = 1.2; s.banner = {text: `Street ${s.street}`, colour: '#fff', t: 0}; h.catchT = 9; showUi(); return;
   }
   const c = cubeSpot(), p = b.phase === 'beat' ? 0 : b.pull, out = b.phase === 'gone' ? b.t * b.t * 420 : 0;
-  b.x = lerp(b.x0, c.x + 30, p) + out; b.y = lerp(b.y0, c.y, p) - out * .5; b.size = b.phase === 'caught' ? Math.max(0, .3 - b.t) : b.phase === 'beat' ? Math.max(.75, 1 - b.t * .5) : .75 - .45 * p ** 1.3;
+  b.x = lerp(b.x0, c.x + 30, p) + out; b.y = lerp(b.y0, c.y, p) - out * .5; b.size = b.phase === 'beat' ? Math.max(.75, 1 - b.t * .5) : .75 - .45 * p ** 1.3;
+  if (b.phase === 'caught') {                           // the cube floats to the middle and grows, so you can see the new recruit inside
+    const e = smooth(b.t / .7), q = caughtCube(b.t); b.x = q.x; b.y = q.y + 6 * Math.sin(b.t * 4) * e; b.size = lerp(.3, {butterfly: .5, turtle: .56, dragon: .47}[b.B.name], e);
+    b.frame = b.B.name === 'butterfly' ? [0, 1, 2, 1][b.t * 7 & 3] : b.B.name === 'turtle' ? b.t * 3 & 1 : b.t * 3 % 3 | 0;
+  }
 }
 const FIRE = ['#ff7a2f', '#ffd54a', '#fff', '#5d6270'];
 
@@ -1051,22 +1056,25 @@ function outlined(text, x, y, size, fill, align = 'center') {
 
 function drawBoss(b) {
   const size = b.size ?? 1, z = BPX * size, shake = b.hurtT < .2 || b.phase === 'pull' ? (state.time * 30 & 1) * 6 - 3 : 0, img = bossPicture(b), x = b.x + shake;
-  if (size > 0) stamp(b.hurtT < .12 ? glow(b.B.name === 'dragon' ? DRAGON[0][0] : img, '#fff') : img, x, b.y, undefined, z);
+  g.imageSmoothingEnabled = b.phase === 'caught';      // shrunk to fit the cube
+  if (size > 0) stamp(b.hurtT < .12 ? glow(b.B.name === 'dragon' ? DRAGON[0][0] : img, '#fff') : img, x, b.y, undefined, z); g.imageSmoothingEnabled = false;
   if (b.phase === 'fight') { g.fillStyle = INK; const y = b.y - b.B.top; g.fillRect(x - 85, y, 170, 22); g.fillStyle = '#fff'; g.fillRect(x - 80, y + 5, 160, 12); g.fillStyle = '#e8352e'; g.fillRect(x - 80, y + 5, 160 * b.hp / b.max, 12); }
 }
 // What to do, in big letters, while he captures the boss
 function drawCapture(b) {
-  const c = cubeSpot(), big = b.phase === 'caught' && b.t < .4 ? 7 : PX;
+  const q = b.phase === 'caught' && caughtCube(b.t), c = q || cubeSpot();
   if (b.phase === 'pull') {                             // the suck: rings shrinking into the cube's mouth, with specks rushing in
     const x0 = c.x + 62, far = 210, wide = n => 26 + 84 * n;
     g.lineCap = 'round'; for (let i = 0; i < 5; i++) { const t = (state.time * 1.5 + i / 5) % 1, n = 1 - t, x = x0 + far * n; g.globalAlpha = Math.min(1, t * 2.5) * .9; g.strokeStyle = i % 2 ? '#fff' : '#bdf1ff'; g.lineWidth = 5 + 4 * n; g.beginPath(); g.ellipse(x, c.y, 14 + 22 * n, wide(n), 0, Math.PI * .55, Math.PI * 1.45); g.stroke(); }
     g.fillStyle = '#fff'; for (let i = 0; i < 16; i++) { const t = (state.time * 2.1 + i * .37) % 1, n = 1 - t; g.globalAlpha = Math.min(1, t * 3); g.fillRect(grid(x0 + (far + 30) * n), grid(c.y + Math.sin(i * 2.4) * wide(n) * .85), 10, 10); } g.globalAlpha = 1;
   }
-  stamp(CUBE[state.time * 8 & 1], c.x, c.y, undefined, big);
+  stamp(CUBE[state.time * 8 & 1], c.x, c.y, undefined, q ? q.z : PX);
+  if (q) { drawBoss(b); g.globalAlpha = .3; stamp(CUBE[state.time * 8 & 1], c.x, c.y, undefined, q.z); g.globalAlpha = 1; }      // inside the glass, with a little shine in front
+  $('capture').hidden = !['beat', 'pull'].includes(b.phase);
   const line = (text, y, size, fill) => outlined(text, W / 2 + 60, y, size, fill);
   $('capture').classList.toggle('now', b.phase === 'pull' && !!b.manual);      // the button turns yellow and pulses when it's time to tap
-  if (b.phase === 'beat') { line('Capture The Boss!', 170, 80 * Math.min(1, .5 + b.t * 3), '#9ff0ff'); line('Card Points Pull It Halfway', 245, 42, '#ffe11a'); line(`Then Rapid Tap ${touch ? 'The Capture Button' : 'The Space Key'}!`, 298, 42, '#fff'); }
-  if (b.phase === 'caught') { line('Captured!', 180, 96 * Math.min(1, .4 + b.t * 3), '#9ff0ff'); line(`+${b.B.prize} Card Points`, 260, 50, '#ffe11a'); }
+  if (b.phase === 'beat') { line('Capture The Monster!', 170, 80 * Math.min(1, .5 + b.t * 3), '#9ff0ff'); line('Card Points Pull It Halfway', 245, 42, '#ffe11a'); line(`Then Rapid Tap ${touch ? 'The Capture Button' : 'The Space Key'}!`, 298, 42, '#fff'); }
+  if (b.phase === 'caught') { line('Monster Captured!', 130, 80 * Math.min(1, .4 + b.t * 3), '#9ff0ff'); if (b.t > .5) line(`${b.B.title} Recruited!`, 206, 58, '#ffe11a'); if (b.t > .9) line(`+${b.B.prize} Card Points`, 264, 42, '#fff'); }
   if (b.phase === 'gone') line('It Got Away!', 180, 84, '#ffb3a8');
   if (b.phase !== 'pull') return;
   if (b.manual) line(touch ? 'Rapid Tap To Capture!' : 'Rapid Tap Space To Capture!', 150, (touch ? 76 : 62) + (b.tapT < .1 ? 8 : 0), state.time * 5 % 1 < .5 ? '#fff' : '#9ff0ff'); else line('Card Points Pulling!', 150, 50, '#ffe11a');
@@ -1095,7 +1103,7 @@ function draw() {
     } else { const i = picture(f); if (f.power && lit) stamp(rim(i, '#ffe11a'), f.x, f.y); stamp(i, f.x, f.y); }
     if (f.power) stamp(BADGE[POWERS[f.kind].id], f.x + (f.kind === 'truck' ? 60 : 0), f.y + (f.kind === 'jet' ? 72 : -78) + 6 * Math.sin(s.time * 8), undefined, 3.5);
   }
-  if (s.boss) drawBoss(s.boss);
+  if (s.boss && s.boss.phase !== 'caught') drawBoss(s.boss);
   const h = s.hero;
   if (s.mode !== 'start') {
     g.fillStyle = '#565d68'; g.fillRect(grid(h.x - 105 + h.lift * .2), GROUND, grid(210 - h.lift * .4), 10);
@@ -1345,7 +1353,7 @@ const HOW = {
   'Power-Ups': () => cells(`<p>Vehicles With A Flashing Outline Carry A Power-Up. Each One Lasts 5 Seconds.</p>` + [['heli', 'Helicopter'], ['tank', 'Tank'], ['jet', 'Jet'], ['truck', 'Missile Truck']]
     .map(([k, n]) => cell(BADGE[POWERS[k].id], POWERS[k].name, POWERS[k].does, `${n}: ${POWERS[k].how}`, true)).join('')),
   Bosses: () => cells(`<p>Three Streets, And A Boss At The End Of Each One.</p>` + [[BUTTERFLY[0], '1. Beat The Boss', 'One Hit Per Throw', 'Jump, Crouch, Or Knock Its Cards Down'], [CUBE[0], '2. Pull It In', 'Card Points Pull It Halfway', 'No Points? You Have To Tap Even More'],
-    [BADGE.speed, '3. Rapid Tap To Capture', touch ? 'Hit The Capture Button' : 'Hit The Space Key', 'Tap Too Slowly And The Boss Escapes'], [BIG_CARD, '4. Catch It', 'Win Bonus Card Points', 'If It Escapes, You Miss The Bonus']].map(q => cell(...q, true)).join('')),
+    [BADGE.speed, '3. Rapid Tap To Capture', touch ? 'Hit The Capture Button' : 'Hit The Space Key', 'Tap Too Slowly And The Boss Escapes'], [BIG_CARD, '4. Recruit It', 'Win Bonus Card Points', 'If It Escapes, You Miss The Bonus']].map(q => cell(...q, true)).join('')),
 };
 function showHow(page = 'Controls') {
   const paused = state.mode === 'pause';
@@ -1381,7 +1389,7 @@ function pause() {
 }
 function gameOver(won) {
   releaseAll(); state.mode = 'over'; $('title').textContent = won ? 'You Win!' : 'K.O.'; $('title').hidden = false; $('logo').hidden = true;
-  $('result').textContent = `${level().name}: ${state.score} Card Point${state.score === 1 ? '' : 's'}${state.caught ? `, ${state.caught} Boss${state.caught > 1 ? 'es' : ''} Caught` : ''}`; $('result').hidden = false; showGo('again', 'Play Again'); showUi();
+  $('result').textContent = `${level().name}: ${state.score} Card Point${state.score === 1 ? '' : 's'}${state.caught ? `, ${state.caught} Monster${state.caught > 1 ? 's' : ''} Recruited` : ''}`; $('result').hidden = false; showGo('again', 'Play Again'); showUi();
 }
 $('go').addEventListener('click', () => state.mode === 'start' ? showView('levels') : play());
 $('pause').addEventListener('click', pause);
