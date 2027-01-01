@@ -944,7 +944,7 @@ function tinyCard(x, a, b, i) {
 }
 // A shell tiled with cards. d = its outline, spikes = [foot, foot, tip] for each
 function cardShell(x, d, cx, cy, spikes) {
-  for (let [a, b, c, e, p, q] of spikes.filter((_, i) => mean || i % 2 === 0)) { const k = .24 * mean; p += (p - (a + c) / 2) * k; q += (q - (b + e) / 2) * k; part(x, `M${a} ${b}L${c} ${e}L${p} ${q}Z`, '#e9d9a4', 8); }
+  for (let [a, b, c, e, p, q] of spikes.filter((_, i) => mean > 1 || mean && i % 2 === 0)) { const k = .24 * mean; p += (p - (a + c) / 2) * k; q += (q - (b + e) / 2) * k; part(x, `M${a} ${b}L${c} ${e}L${p} ${q}Z`, '#e9d9a4', 8); }
   part(x, d, '#2f6b3c', 9, () => { let i = 0; for (let r = -2; r <= 2; r++) for (let c = -3; c <= 3; c++) tinyCard(x, cx + c * 50 + (r % 2 ? 25 : 0), cy + r * 60, i++ + r + 2); });
   const p = new Path2D(d); x.save(); x.clip(p); x.globalAlpha = .3; x.fillStyle = LINE; x.translate(0, 0); const q = new Path2D(); q.addPath(p, new DOMMatrix([1, 0, 0, 1, -26, -24])); q.rect(-400, -400, 800, 800); x.fill(q, 'evenodd'); x.restore(); x.lineWidth = 9; x.strokeStyle = LINE; x.stroke(p);
 }
@@ -958,9 +958,9 @@ const turtleAt = f => bossArt(520, 440, x => {
     glare(x, -92, 94, 15, 15, '#ff6a2a', '#10231c'); glare(x, -48, 92, 20, 17, '#ff6a2a', '#10231c');
     fangs(x, [[-94, 128], [-70, 126], [-46, 128]], 18, 18); return;
   }
-  part(x, 'M96 112L150 120L204 158L140 158L92 150Z', dark, 8); fangs(x, [[140, 122], [166, 136]], 20, -20);      // spiked tail
+  part(x, 'M96 112L150 120L204 158L140 158L92 150Z', dark, 8); if (mean) fangs(x, [[140, 122], [166, 136]], 20, -20);      // spiked tail
   leg(-58, f === 1 ? 14 : 0, true);
-  cardShell(x, 'M-24 -84L30 -124L92 -122L146 -76L176 0L170 84L122 142L40 156L-10 120Z', 74, 16, [[14, -112, 52, -124, 26, -164], [78, -124, 114, -104, 120, -162], [134, -88, 156, -52, 192, -106], [166, -28, 176, 12, 216, -22], [174, 50, 160, 92, 208, 88], ...[[48, -126, 80, -126, 74, -158], [112, -108, 138, -84, 152, -130], [154, -58, 168, -30, 200, -62], [172, 12, 172, 46, 210, 30]].slice(0, step4(0, 0, 2, 4))]);
+  cardShell(x, 'M-24 -84L30 -124L92 -122L146 -76L176 0L170 84L122 142L40 156L-10 120Z', 74, 16, [[14, -112, 52, -124, 26, -164], [78, -124, 114, -104, 120, -162], [134, -88, 156, -52, 192, -106], [166, -28, 176, 12, 216, -22], [174, 50, 160, 92, 208, 88], ...[[48, -126, 80, -126, 74, -158], [112, -108, 138, -84, 152, -130], [154, -58, 168, -30, 200, -62], [172, 12, 172, 46, 210, 30]].slice(0, step4(0, 0, 0, 4))]);      // no spikes at first, then 3, 5 and 9
   part(x, 'M-92 6L-62 -52L10 -66L54 -30L62 50L44 124L-8 148L-64 142L-94 84Z', dressed ? JERSEY : belly, 8, () => {
     if (dressed) { wire(x, 'M-110 92L80 92', '#fff', 34); wire(x, 'M-110 92L80 92', BAND, 13); return; }
     part(x, 'M20 -80L80 -40L70 130L0 160L26 60Z', bellyDark, 0); for (const d of ['M-110 14L70 14', 'M-110 54L70 54', 'M-110 94L70 94', 'M-22 -70L-22 150']) wire(x, d, bellyDark, 9); });
@@ -971,7 +971,7 @@ const turtleAt = f => bossArt(520, 440, x => {
   part(x, 'M-60 -60L40 -96L58 -30L-10 -16Z', dark, 8);
   part(x, 'M-132 -92L-20 -96L20 -60L-10 -26L-84 -22L-122 -42Z', '#571a33', 8); part(x, 'M-136 -56L-112 -44L-16 -56L26 -70L24 -30L-30 -4L-96 -10Z', skin, 8, () => part(x, 'M-130 -26L30 -40L30 10L-130 10Z', dark, 0)); fangs(x, [[-102, -48], [-78, -50], [-54, -53]], 17, -20);
   part(x, 'M-162 -50L-176 -76L-168 -108L-142 -136L-96 -166L-20 -172L32 -142L50 -96L30 -66L-28 -76L-92 -82L-128 -84L-148 -70Z', skin, 8, () => { part(x, 'M60 -150L60 -40L-40 -60L0 -96L24 -130Z', dark, 0); part(x, 'M-130 -170L0 -182L10 -158L-90 -152Z', light, 0); part(x, 'M-190 -116L-140 -108L-122 -86L-150 -66L-160 -40L-200 -40Z', light, 0); });
-  fangs(x, [[-92, -80], [-64, -78]], 17, 18); fangs(x, [[-62, -168], [-26, -172], [10, -156]], 24, -24, light);
+  fangs(x, [[-92, -80], [-64, -78]], 17, 18); if (mean) fangs(x, [[-62, -168], [-26, -172], [10, -156]], 24, -24, light);
   for (const d of ['M-34 -172L-16 -210L8 -160Z', 'M-112 -160L-132 -198L-74 -170Z', 'M28 -146L72 -170L46 -116Z'].slice(0, mean)) part(x, d, '#e9d9a4', 7);
   blob(x, -152, -112, 5, 5, LINE); for (const [a, b] of [[14, -146], [30, -122], [6, -118], [-84, -148]]) { x.fillStyle = dark; x.fillRect(a, b, 11, 9); } glare(x, -116, -116, 14, 13, '#ffb52a', skin); glare(x, -54, -116, 24, 15, '#ffb52a', skin);
   if (dressed) bossHat(x, -38, -168, .98, -.05);
@@ -1009,7 +1009,7 @@ const dragonAt = (f, lit) => bossArt(660, 600, x => {
   if (!dressed) { part(x, 'M-94 20L-66 -18L-34 0L-28 60L-40 134L-76 116Z', plate, 8, () => { for (const y of [22, 56, 90, 124]) wire(x, `M-110 ${y}L0 ${y}`, plateDark, 9); }); for (const [a, b] of [[20, 8], [62, 34], [108, 20], [24, 60]]) part(x, `M${a - 14} ${b}L${a} ${b + 14}L${a + 14} ${b}Z`, light, 0); }
   wing(34, -18, false);
   fore(-52, 6 - step, false); if (dressed) { x.save(); x.translate(-52, step - 6); part(x, 'M-12 58L52 40L90 78L82 136L-12 136Z', JERSEY, 8, () => { x.fillStyle = '#fff'; x.fillRect(-20, 106, 120, 20); x.fillStyle = BAND; x.fillRect(-20, 112, 120, 8); }); x.restore(); } back(72, step, false);
-  for (const i of order) { const [a, b] = HEADS[i], c = ['#2fa9b8', '#b0408c', '#d9a02e'][i], on = lit === i || lit === 3, hide = i === 2 ? '#a03f2a' : skin; x.save(); x.translate(a + sway(i), b);
+  for (const i of order) { const [a, b] = HEADS[i], c = ['#2fa9b8', '#b0408c', '#4fc23c'][i], on = lit === i || lit === 3, hide = i === 2 ? '#a03f2a' : skin; x.save(); x.translate(a + sway(i), b);
     part(x, 'M30 -10L84 -24L66 4L90 26L54 26L46 52L18 26Z', c, 7);                                    // crest
     if (mean > 1) part(x, 'M-58 42L-64 78L-34 46Z', horn, 6); if (mean > 2) part(x, 'M30 8L92 44L40 30Z', horn, 6); part(x, `M14 -36L46 -76L${116 + mean * 15} ${-92 - mean * 13}L82 -58L50 -18Z`, horn, 7); part(x, 'M-8 -42L-2 -80L40 -108L32 -72L26 -34Z', horn, 7);
     if (on) { part(x, 'M-104 0L20 -4L26 34L-20 46L-96 54Z', '#571a33', 7, () => { blob(x, -56, 24, 34, 17, '#ff8a2a'); blob(x, -58, 24, 17, 9, '#ffe98a'); }); part(x, 'M-116 58L-30 38L16 12L32 24L4 54L-40 66L-112 78Z', hide, 7); fangs(x, [[-98, 58], [-74, 52], [-50, 47]], 15, -18, tooth); }
@@ -1044,6 +1044,9 @@ function coat(sp, tier, f = 0, lit = -1) {
 // Foil: rainbow bands slide across it, with a white gleam and a flicker. Redrawn 14 times a second
 const RAINBOW = ['#ff5d86', '#ffa64d', '#ffe95c', '#5cf0a0', '#4fd0ff', '#7d8bff', '#e070ff'], foils = new Map();
 const foilTick = () => Math.floor(performance.now() / 1000 * 14) % 42;
+// The outline goes back on top at the end, so the shine never fades it
+const inked = new WeakMap();
+const ink = img => { let c = inked.get(img); if (!c) { const im = pixels(img), d = im.data; for (let i = 0; i < d.length; i += 4) if (d[i + 3] && bright(d, i) > 48) d[i + 3] = 0; c = blank(img); c.getContext('2d').putImageData(im, 0, 0); inked.set(img, c); } return c; };
 function foil(img) {
   let q = foils.get(img); const tick = foilTick(); if (!q) foils.set(img, q = {a: blank(img), o: blank(img), tick: -1}); if (q.tick === tick) return q.o; q.tick = tick;
   const w = img.width, h = img.height, x = q.a.getContext('2d'), y = q.o.getContext('2d'), flick = [0, 0, .25, 0, 0, 0, 0, .15, .3, 0, 0, 0, 0, 0][tick % 14], n = 28, c = x.createLinearGradient(0, 0, w * .9, h);
@@ -1051,7 +1054,7 @@ function foil(img) {
   for (let i = 0; i < n; i++) { const p = RAINBOW[(i + tick * 2) % 7]; c.addColorStop(i / n, p); c.addColorStop((i + .999) / n, p); } x.fillStyle = c; x.fillRect(0, 0, w, h);
   x.fillStyle = '#fff'; const g0 = tick / 42 * (w + h * 1.2) - h * .1; for (const [o, z] of [[0, 14], [22, 5]]) { x.beginPath(); x.moveTo(g0 + o, 0); x.lineTo(g0 + o + z, 0); x.lineTo(g0 + o + z - h * .5, h); x.lineTo(g0 + o - h * .5, h); x.fill(); }
   x.globalCompositeOperation = 'destination-in'; x.drawImage(img, 0, 0);
-  y.drawImage(img, 0, 0); y.globalCompositeOperation = 'multiply'; y.globalAlpha = .62 - flick; y.drawImage(q.a, 0, 0); y.globalCompositeOperation = 'screen'; y.globalAlpha = .2 + flick; y.drawImage(q.a, 0, 0); return q.o;
+  y.drawImage(img, 0, 0); y.globalCompositeOperation = 'multiply'; y.globalAlpha = .62 - flick; y.drawImage(q.a, 0, 0); y.globalCompositeOperation = 'screen'; y.globalAlpha = .2 + flick; y.drawImage(q.a, 0, 0); y.globalCompositeOperation = 'source-over'; y.globalAlpha = 1; y.drawImage(ink(img), 0, 0); return q.o;
 }
 // Little white stars that twinkle over foil
 function twinkle(c, x, y, w, h, size, shift = 0) {
@@ -1634,7 +1637,7 @@ $('levels').innerHTML = `<div class="cols"><div><h2 id="levels-title">CHOOSE YOU
 const SETTINGS = {strength: ['CONTROLLER VISIBILITY', {faint: 'Faint', medium: 'Medium', strong: 'Strong'}], labels: ['LABELS AND ARROWS', {on: 'On', off: 'Off'}], rang: ['BOOMERANG ICON', {on: 'On', off: 'Off'}]};
 const chosen = {strength: 'medium', labels: 'on', rang: 'off'}; try { Object.assign(chosen, JSON.parse(localStorage.getItem('bb-settings'))); } catch {}
 $('settings').innerHTML = `<h2 id="settings-title">SETTINGS</h2><div class="cols">${Object.entries(SETTINGS).map(([k, [title, o]]) =>
-  `<div class="signs ours${k === 'strength' ? ' three' : ''}"><span>${title}</span>${Object.entries(o).map(([v, t]) => neon(`data-set="${k}" data-to="${v}"`, t)).join('')}</div>`).join('')}<div class="signs">${SIGN_SWITCH}</div></div><button id="settings-back">Back</button><p class="stamp">Version: 1 Jan 2027, 23:38 (Japan)</p>`;
+  `<div class="signs ours${k === 'strength' ? ' three' : ''}"><span>${title}</span>${Object.entries(o).map(([v, t]) => neon(`data-set="${k}" data-to="${v}"`, t)).join('')}</div>`).join('')}<div class="signs">${SIGN_SWITCH}</div></div><button id="settings-back">Back</button><p class="stamp">Version: 2 Jan 2027, 01:04 (Japan)</p>`;
 function showSettings() {
   for (const v of ['faint', 'strong']) stage.classList.toggle(v, chosen.strength === v);
   stage.classList.toggle('nolabels', chosen.labels === 'off'); stage.classList.toggle('showrang', chosen.rang === 'on');
