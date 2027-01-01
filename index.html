@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <title>Canuckosaurus Boomerang Blitz | Pop Culture Japan</title>
 <meta name="claude:search" content="Pop Culture Japan presents Canuckosaurus Boomerang Blitz, a side-scrolling arcade browser game in development. The player steps forward and back and throws a returning boomerang at four heights to hit tanks, helicopters, missile trucks and jets. Chunky pixel look for now, with a yellow sky and blue mountain. Touch and keyboard controls. A store menu shows the address, directions and ways to message the store.">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Boomerang Blitz">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@1,900&family=M+PLUS+1p:wght@500;800&display=swap">
 <style>
@@ -61,7 +62,7 @@ h1{font:italic 900 clamp(34px,8.5cqmin,64px)/1.05 Archivo,system-ui,sans-serif;m
 /* shop banner: the shop's own brick wall, mascot and button pink */
 #find{grid-row:2;width:100%;height:clamp(96px,24cqh,184px);padding:0 16px;display:flex;justify-content:space-evenly;align-items:center;
   background:#120a0a var(--brick) center/auto 208px;border-top:4px solid #5ccdf5;box-shadow:0 0 22px #5ccdf5aa,inset 0 8px 24px #5ccdf533;color:#fff;line-height:1.25}
-#find img{height:clamp(84px,21cqh,164px);align-self:flex-end;pointer-events:none}
+#find img{height:clamp(76px,19cqh,150px);align-self:flex-end;margin-bottom:clamp(7px,1.8cqh,14px);pointer-events:none}
 #find .visit{text-align:center;font-weight:500;font-size:clamp(15px,2.6cqh,20px)}
 #find .contact{text-align:center}
 #find b{display:block;font-weight:800;font-size:clamp(18px,3.4cqh,28px);color:#8adcf8}
@@ -163,7 +164,7 @@ kbd{font:inherit;font-weight:800;background:#fff;color:var(--navy);border-radius
       <span data-lane="backlow" style="left:22.4%;top:77.6%"><svg viewBox="0 0 40 40" style="transform:rotate(225deg)"><path d="M20 33V8M9 18 20 7l11 11"/></svg></span>
       <span data-lane="back" style="left:11.0%;top:50.0%"><svg viewBox="0 0 40 40" style="transform:rotate(270deg)"><path d="M20 33V8M9 18 20 7l11 11"/></svg></span>
       <span data-lane="backhigh" style="left:22.4%;top:22.4%"><svg viewBox="0 0 40 40" style="transform:rotate(315deg)"><path d="M20 33V8M9 18 20 7l11 11"/></svg></span>
-      <svg id="rang-icon" viewBox="-66 -48 132 92"><defs><clipPath id="rc"><path d="M-50 12L-12-25Q0-36 12-25L50 12Q57 20 50 27 43 33 35 27L9 2Q0-6-9 2L-35 27Q-43 33-50 27-57 20-50 12Z"/></clipPath></defs><path d="M-50 12L-12-25Q0-36 12-25L50 12Q57 20 50 27 43 33 35 27L9 2Q0-6-9 2L-35 27Q-43 33-50 27-57 20-50 12Z" style="fill:none;stroke:#ffffffe6;stroke-width:17;stroke-linejoin:round"/><path d="M-50 12L-12-25Q0-36 12-25L50 12Q57 20 50 27 43 33 35 27L9 2Q0-6-9 2L-35 27Q-43 33-50 27-57 20-50 12Z" style="stroke:#0d0d12;stroke-width:10;stroke-linejoin:round;fill:#a8672f"/><g clip-path="url(#rc)" style="stroke:none"><path d="M-50 12L-12-25Q0-36 12-25L50 12Q57 20 50 27 43 33 35 27L9 2Q0-6-9 2L-35 27Q-43 33-50 27-57 20-50 12Z" fill="#a8672f"/><g transform="rotate(44.2)"><path d="M40-40h20v80H40z" fill="#ffc933"/><path d="M28-40h12v80H28z" fill="#d5301f"/></g><g transform="scale(-1 1) rotate(44.2)"><path d="M40-40h20v80H40z" fill="#ffc933"/><path d="M28-40h12v80H28z" fill="#d5301f"/></g></g></svg>
+      <svg id="rang-icon" style="opacity:.42" viewBox="-66 -48 132 92"><defs><clipPath id="rc"><path d="M-50 12L-12-25Q0-36 12-25L50 12Q57 20 50 27 43 33 35 27L9 2Q0-6-9 2L-35 27Q-43 33-50 27-57 20-50 12Z"/></clipPath></defs><path d="M-50 12L-12-25Q0-36 12-25L50 12Q57 20 50 27 43 33 35 27L9 2Q0-6-9 2L-35 27Q-43 33-50 27-57 20-50 12Z" style="fill:none;stroke:#ffffffe6;stroke-width:17;stroke-linejoin:round"/><path d="M-50 12L-12-25Q0-36 12-25L50 12Q57 20 50 27 43 33 35 27L9 2Q0-6-9 2L-35 27Q-43 33-50 27-57 20-50 12Z" style="stroke:#0d0d12;stroke-width:10;stroke-linejoin:round;fill:#a8672f"/><g clip-path="url(#rc)" style="stroke:none"><path d="M-50 12L-12-25Q0-36 12-25L50 12Q57 20 50 27 43 33 35 27L9 2Q0-6-9 2L-35 27Q-43 33-50 27-57 20-50 12Z" fill="#a8672f"/><g transform="rotate(44.2)"><path d="M40-40h20v80H40z" fill="#ffc933"/><path d="M28-40h12v80H28z" fill="#d5301f"/></g><g transform="scale(-1 1) rotate(44.2)"><path d="M40-40h20v80H40z" fill="#ffc933"/><path d="M28-40h12v80H28z" fill="#d5301f"/></g></g></svg>
     </div>
   </div>
 
@@ -195,6 +196,7 @@ const $ = id => document.getElementById(id);
 /* ---------- Tuning: every feel number lives here ---------- */
 const W = 1280, H = 720, GROUND = 636;
 const TUNE = {
+  koTime: 4,            // seconds he stays dazed on one knee before Play Again
   scroll: 85,                           // world speed, px per second
   hero: {minX: 105, maxX: 720, bossX: 560, speed: 470, accel: 3600, size: 1.25, tall: 362, half: 60},
   boomerang: {reach: 640, time: 0.95, upTime: 0.64, top: 60, radius: 34, buffer: 0.25},
@@ -256,8 +258,8 @@ const smooth = t => { t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t
 const lerp = (a, b, t) => a + (b - a) * t;
 // Which way he faces: he turns round while a backwards throw is out. d = -1 backwards, 1 forwards, 0 straight up or down
 const AIM = {up: ['up', 0], high: ['high', 1], mid: ['mid', 1], low: ['low', 1], down: ['down', 0], backlow: ['low', -1], back: ['mid', -1], backhigh: ['high', -1]};
-const face = () => state.rang?.d < 0 ? -1 : 1;
-const hand = (f = face()) => ({x: state.hero.x + 135 * f, y: GROUND - 205 + 105 * state.hero.duck - state.hero.lift});
+const face = () => 1, armSide = () => state.rang?.d < 0 ? -1 : 1;      // he always faces forward; only his arm goes back
+const hand = (f = armSide()) => ({x: state.hero.x + 135 * f, y: GROUND - 205 + 105 * state.hero.duck - state.hero.lift});
 
 function throwBoomerang(lane) {
   if (capturing()) { capture(); return; }
@@ -479,7 +481,7 @@ function step(dt) {
   if (s.ko >= 0) {                                      // knocked out: everything stops while he drops to one knee
     s.ko += dt; h.lift = Math.max(0, h.lift - 900 * dt);
     for (const b of s.bits) { b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt; } s.bits = s.bits.filter(b => b.t < b.life);
-    if (s.ko > 2) gameOver(); return;
+    if (s.ko > TUNE.koTime) gameOver(); return;
   }
   if (capturing()) { stepCapture(dt); drift(dt); return; }
   s.scroll += T.scroll * dt;
@@ -816,12 +818,12 @@ const CUBE = [0, 1].map(k => { const c = document.createElement('canvas'); c.wid
   line('#e9fbff80', 1 + o, 1); for (let i = 1; i < o; i++) { face('#e9fbff80', [[1 + i, 9 + N - i, 1, 1]]); }      // back edges
   line('#f4fdff', 1, 9); for (let i = 0; i <= o; i++) face('#f4fdff', [[1 + i, 9 - i, 1, 1], [1 + N + i, 9 - i, 1, 1], [1 + N + i, 9 + N - i, 1, 1]]); face('#f4fdff', [[1 + o, 1, N + 1, 1], [1 + o + N, 1, 1, N + 1]]);
   face(k ? '#ffffffd0' : '#ffffff80', [[4, 12, 1, 5], [4, 12, 4, 1]]); face(k ? '#d8f7ffb0' : '#d8f7ff60', [[9, 17, 2, 2]]); return c; });
-// A power-up vehicle keeps its own colours and gets an outline that flashes between white and its power-up colour.
+// A power-up vehicle keeps its own colours and gets a thin yellow outline that blinks.
 const rimArt = new Map();
 function rim(img, colour) {
   const key = colour; let m = rimArt.get(img); if (!m) rimArt.set(img, m = {}); if (m[key]) return m[key];
   const c = document.createElement('canvas'); c.width = img.width + 4; c.height = img.height + 4; const x = c.getContext('2d');
-  for (const [a, b] of [[0, 1], [0, 2], [0, 3], [1, 0], [2, 0], [3, 0], [4, 1], [4, 2], [4, 3], [1, 4], [2, 4], [3, 4], [1, 1], [3, 3], [1, 3], [3, 1]]) x.drawImage(img, a, b);
+  for (const [a, b] of [[1, 2], [3, 2], [2, 1], [2, 3]]) x.drawImage(img, a, b);
   x.globalCompositeOperation = 'source-in'; x.fillStyle = colour; x.fillRect(0, 0, c.width, c.height); return m[key] = c;
 }
 // A hit: the picture washed over white for a moment.
@@ -949,22 +951,49 @@ function drawBoomerang(x, y, rot, size = 1) {
   g.restore();
 }
 
-// Defeat pose: one knee down, head low, shoulders heaving, boomerang on the road
+// His head, hat and face. dazed = crosses for eyes and a wobbly mouth
+function drawHead(skin, dazed) {
+  round(g, -50, -250, 94, 82, 30, skin); round(g, 2, -222, 84, 50, 20, skin);
+  const dot = (x, y, r, f) => { g.fillStyle = f; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+  if (dazed) {
+    g.fillStyle = '#fff'; g.beginPath(); g.ellipse(18, -222, 20, 20, 0, 0, 7); g.fill(); g.strokeStyle = INK; g.lineWidth = 5; g.stroke();
+    g.lineWidth = 7; g.beginPath(); g.moveTo(9, -231); g.lineTo(27, -213); g.moveTo(27, -231); g.lineTo(9, -213); g.stroke();
+    dot(74, -210, 4, INK); round(g, 36, -192, 34, 15, 7, '#b92620', 5);
+  } else {
+    g.fillStyle = '#fff'; g.beginPath(); g.ellipse(18, -224, 14, 17, 0, 0, 7); g.fill(); g.strokeStyle = INK; g.lineWidth = 5; g.stroke();
+    dot(22, -222, 10, '#e8641b'); dot(23, -222, 5, INK); dot(74, -210, 4, INK);
+    shape(g, [[34, -184], [42, -174], [50, -184], [58, -174], [66, -184]], '#fff', 3);
+  }
+  shape(g, [[-34, -250], [-26, -292], [-4, -300], [12, -290], [28, -298], [36, -250]], '#a8672f');          // Mountie hat
+  round(g, -78, -256, 152, 18, 9, '#a8672f'); g.fillStyle = '#5b3517'; g.fillRect(-30, -268, 62, 10);
+}
+function star(x, y, r, turn) {
+  const p = []; for (let i = 0; i < 10; i++) { const a = turn + i * Math.PI / 5, q = i & 1 ? r * .48 : r; p.push([x + q * Math.sin(a), y - q * Math.cos(a)]); }
+  shape(g, p, '#ffe11a', 5);
+}
+// Knocked out: down on one knee, shuddering, crosses for eyes, stars circling his hat. He keeps moving behind the Play Again screen too.
 function drawKnockedOut(h, e) {
-  const skin = '#5b5f6d', sigh = Math.sin(state.ko * 7) * 3 * e;
-  drawBoomerang(h.x + 150, GROUND - 8 - 150 * (1 - e), e * 3.3, 1.05);
-  g.save(); g.translate(h.x, GROUND - h.lift); g.scale(TUNE.hero.size, TUNE.hero.size);
+  const t = performance.now() / 1000, skin = '#5b5f6d', sway = Math.sin(t * 2.6) * e, shake = Math.sin(t * 34) * 3.5 * e;
+  drawBoomerang(h.x + 165, GROUND - 8 - 150 * (1 - e), e * 3.3, 1.05);
+  g.save(); g.translate(h.x + shake, GROUND - h.lift); g.scale(TUNE.hero.size, TUNE.hero.size);
   shape(g, [[-40, -60], [-95, -40], [-150, -8], [-88, -10], [-34, -14]], skin);
   round(g, -66, -30, 84, 28, 13, skin); round(g, 8, -66, 42, 62, 14, skin); round(g, 8, -20, 64, 20, 10, skin);
-  g.translate(0, 44 * e); g.rotate(.2 * e);
+  g.translate(0, 44 * e); g.rotate(.08 * e);
   round(g, -58, -184, 112, 138, 30, '#e8352e'); g.fillStyle = '#fff'; g.fillRect(-54, -92, 104, 20); g.fillStyle = '#26347f'; g.fillRect(-54, -86, 104, 8);
-  g.save(); g.translate(0, 14 * e + sigh); g.rotate(.14 * e);
-  round(g, -50, -250, 94, 82, 30, skin); round(g, 2, -222, 84, 50, 20, skin);
-  g.lineWidth = 6; g.strokeStyle = INK; g.beginPath(); g.moveTo(8, -222); g.lineTo(32, -218); g.stroke();
-  shape(g, [[-34, -250], [-26, -292], [-4, -300], [12, -290], [28, -298], [36, -250]], '#a8672f');
-  round(g, -78, -256, 152, 18, 9, '#a8672f'); g.fillStyle = '#5b3517'; g.fillRect(-30, -268, 62, 10); g.restore();
-  g.save(); g.translate(20, -146 + sigh); g.rotate(1.05 * e); round(g, -8, -16, 52, 32, 15, '#e8352e'); round(g, 38, -14, 28, 28, 12, skin); g.restore();
+  const ring = front => { for (let i = 0; i < 4; i++) { const a = t * 3.4 + i * Math.PI / 2, d = Math.sin(a); if (d > 0 === front) star(Math.cos(a) * 104, -292 + d * 24, 21 + d * 4, a * .6); } };
+  g.save(); g.translate(0, 8 * e); g.rotate(.05 * e + sway * .07); if (e > .9) ring(false); drawHead(skin, true); if (e > .9) ring(true); g.restore();
+  g.save(); g.translate(22, -140); g.rotate(1.15 * e); round(g, -8, -16, 52, 32, 15, '#e8352e'); round(g, 38, -14, 28, 28, 12, skin); g.restore();
   g.restore();
+}
+
+// Crouching: knees bent, back hunched over them, chin down, feet flat
+function drawCrouch(skin, sw) {
+  const thigh = (x, y) => { g.save(); g.translate(x, y); g.rotate(-.3); round(g, -14, -20, 84, 42, 19, skin); g.restore(); };
+  shape(g, [[-52, -74], [-100, -52], [-158, -14 + sw * 3], [-98, -18], [-48, -24]], skin);
+  thigh(-14, -36); round(g, 40, -52, 32, 46, 12, skin); round(g, 36, -20, 62, 20, 10, skin);
+  g.save(); g.translate(-46, -62); g.rotate(.95); round(g, -44, -104, 88, 130, 38, '#e8352e'); g.fillStyle = '#fff'; g.fillRect(-40, -14, 80, 20); g.fillStyle = '#26347f'; g.fillRect(-40, -8, 80, 8); g.restore();
+  thigh(-62, -32); round(g, -14, -50, 32, 44, 12, skin); round(g, -18, -20, 62, 20, 10, skin);
+  g.save(); g.translate(62, 128); drawHead(skin); g.restore();
 }
 
 function drawHero() {
@@ -976,7 +1005,9 @@ function drawHero() {
   const swing = h.throwT < .22 ? Math.sin(h.throwT / .22 * Math.PI) : 0;
   const reach = h.catchT < .15 ? 1 : 0;
   g.save(); g.translate(h.x, GROUND - bob - h.lift); g.scale(face() * TUNE.hero.size, TUNE.hero.size); g.rotate(pull ? (state.boss.phase === 'pull' ? -.13 - tug * .1 : 0) : h.v * face() / TUNE.hero.speed * .07 + swing * .1);
-  const d = smooth(h.duck), lo = (a, b) => lerp(a, b, d);      // d = how far down he is crouching
+  const low = h.duck > .5, back = armSide() < 0;
+  if (low) drawCrouch(skin, sw); else {
+  const d = h.duck * .5, lo = (a, b) => lerp(a, b, d);      // d = how far he has started to bend
   shape(g, [[-40, lo(-100, -66)], [-95, lo(-78, -46)], [-150, -22 + sw * 8 * (1 - d)], [-88, lo(-36, -14)], [-34, lo(-42, -14)]], skin);                  // tail
   for (const k of [-1, 1]) {                                                                                // legs
     const lx = k * lo(24 + sw * 20, 34), st = h.stompT < TUNE.stomp.time, up = st ? (k > 0 ? (h.stompT < TUNE.stomp.slam ? 52 : 0) : 0) : Math.max(0, k * Math.cos(run)) * 14;
@@ -986,17 +1017,12 @@ function drawHero() {
   round(g, -16, 0, 32, 56, 15, '#b92620'); g.restore();
   round(g, lo(-58, -62), lo(-184, -112), lo(112, 120), lo(138, 86), 30, '#e8352e');                         // hockey jersey
   const belt = lo(-92, -56); g.fillStyle = '#fff'; g.fillRect(lo(-54, -58), belt, lo(104, 112), 20); g.fillStyle = '#26347f'; g.fillRect(lo(-54, -58), belt + 6, lo(104, 112), 8);
-  g.save(); g.translate(18 * d, 128 * d);                                                                   // his head tucks down when he crouches
-  round(g, -50, -250, 94, 82, 30, skin); round(g, 2, -222, 84, 50, 20, skin);                              // head and snout
-  g.fillStyle = '#fff'; g.beginPath(); g.ellipse(18, -224, 14, 17, 0, 0, 7); g.fill(); g.lineWidth = 5; g.stroke();
-  g.fillStyle = '#e8641b'; g.beginPath(); g.arc(22, -222, 10, 0, 7); g.fill(); g.fillStyle = INK; g.beginPath(); g.arc(23, -222, 5, 0, 7); g.fill(); g.beginPath(); g.arc(74, -210, 4, 0, 7); g.fill();
-  shape(g, [[34, -184], [42, -174], [50, -184], [58, -174], [66, -184]], '#fff', 3);
-  shape(g, [[-34, -250], [-26, -292], [-4, -300], [12, -290], [28, -298], [36, -250]], '#a8672f');          // Mountie hat
-  round(g, -78, -256, 152, 18, 9, '#a8672f'); g.fillStyle = '#5b3517'; g.fillRect(-30, -268, 62, 10); g.restore();
+  g.save(); g.translate(18 * d, 128 * d); drawHead(skin); g.restore();
+  }
   // Throwing arm: straight out, holding the back end of the boomerang with its other point facing forward
-  g.save(); g.translate(lo(20, 34), lo(-142, -54)); g.rotate(-.14 - swing * .9 + reach * .2);
+  g.save(); g.translate(low ? (back ? -6 : 34) : back ? -22 : 20, low ? (back ? -84 : -40) : -142); if (back) g.scale(-1, 1); g.rotate(-.14 - swing * .9 + reach * .2);
   round(g, -8, -16, 52, 32, 15, '#e8352e');
-  if (!state.rang && !pull) drawBoomerang(92, -18, -.12, .9);
+  if (!state.rang && !pull) low ? drawBoomerang(96, 20, .1, .85) : drawBoomerang(92, -18, -.12, .9);
   round(g, 38, -14, 28, 28, 12, skin); g.restore();
   g.restore();
 }
@@ -1040,13 +1066,13 @@ function draw() {
     g.drawImage(street, x, 0, STREET, H); g.textAlign = 'center'; g.textBaseline = 'middle';
     for (const q of SIGNS) if (x + q.x > -200 && x + q.x < W + 200) { const [text, size] = q[s.signs]; g.font = `800 ${size}px "M PLUS 1p",sans-serif`; g.fillStyle = q.colour; g.fillText(text, x + q.x, q.y); }
   }
-  const edge = f => s.time * 4 % 1 < .5 ? '#fff' : POWERS[f.kind].colour;
+  const lit = s.time * 4 % 1 < .6;
   for (const w of s.wrecks) stamp(SPRITES.tank[0], w.x, TUNE.foes.tank.y, 5);
   for (const f of s.foes) {
     if (f.kind === 'truck') {
-      const parts = lit => { g.save(); g.translate(f.x + 35 - 38 * Math.cos(f.tilt), f.y + 2 - 38 * Math.sin(f.tilt)); g.rotate(f.tilt); stamp(lit(SPRITES.launcher[f.phase === 'fire' ? f.wait * 12 & 1 : 0]), 0, 0); g.restore(); stamp(lit(SPRITES.truckBase), f.x, f.y + 20); };
-      if (f.power) parts(i => rim(i, edge(f))); parts(i => i);
-    } else { const i = picture(f); if (f.power) stamp(rim(i, edge(f)), f.x, f.y); stamp(i, f.x, f.y); }
+      const parts = art => { g.save(); g.translate(f.x + 35 - 38 * Math.cos(f.tilt), f.y + 2 - 38 * Math.sin(f.tilt)); g.rotate(f.tilt); stamp(art(SPRITES.launcher[f.phase === 'fire' ? f.wait * 12 & 1 : 0]), 0, 0); g.restore(); stamp(art(SPRITES.truckBase), f.x, f.y + 20); };
+      if (f.power && lit) parts(i => rim(i, '#ffe11a')); parts(i => i);
+    } else { const i = picture(f); if (f.power && lit) stamp(rim(i, '#ffe11a'), f.x, f.y); stamp(i, f.x, f.y); }
     if (f.power) stamp(BADGE[POWERS[f.kind].id], f.x + (f.kind === 'truck' ? 60 : 0), f.y + (f.kind === 'jet' ? 72 : -78) + 6 * Math.sin(s.time * 8));
   }
   if (s.boss) drawBoss(s.boss);
@@ -1111,22 +1137,26 @@ function draw() {
   if (s.banner && s.rescue < 0 && s.ko < 0) outlined(s.banner.text, W / 2, 180, 76 * Math.min(1, .5 + s.banner.t * 4), s.banner.colour);
   if (s.rescue >= 0) { outlined('Saved By Your Cards!', W / 2, 180, 68, '#ffe11a'); outlined(`-${level().health} Card Points`, W / 2, 242, 40, '#fff'); }
   if (capturing() && s.mode !== 'start') drawCapture(s.boss);
-  if (s.ko >= 0 && s.mode === 'play') outlined('K.O.!', W / 2, 300, 130 * Math.min(1, .4 + s.ko * 3), '#ff5a4f');
+  if (s.ko >= 0 && s.mode === 'play') outlined('K.O.', W / 2, 300, 130 * Math.min(1, .4 + s.ko * 3), '#ff5a4f');
   if (s.note > 0) outlined('Turn Your Phone Sideways', W / 2, 330, 72, '#fff');
 }
 
 /* ---------- Screen fit ---------- */
 // Some apps, such as Messenger, never rotate a web page. On an upright phone the stage turns itself once play starts.
 const stage = $('stage'); let turned = false;
-const spot = e => turned ? {x: e.clientY, y: innerWidth - e.clientX} : {x: e.clientX, y: e.clientY};
+// What the player can really see, in unzoomed pixels. If a browser zooms the page anyway, the stage shrinks by the same amount and follows, so the game still fits.
+const view = () => { const v = globalThis.visualViewport, s = v && v.scale > 1.01 ? v.scale : 1; return s > 1 ? {s, x: v.offsetLeft, y: v.offsetTop, w: v.width * s, h: v.height * s} : {s, x: 0, y: 0, w: innerWidth, h: innerHeight}; };
+const spot = e => { const q = stage.getBoundingClientRect(), v = view(), x = (e.clientX - q.left) * v.w / q.width, y = (e.clientY - q.top) * v.h / q.height; return turned ? {x: y, y: v.w - x} : {x, y}; };
 function fit() {
-  const upright = innerHeight > innerWidth, was = turned;
-  turned = upright && touch && innerWidth < 600 && state.mode !== 'start';
+  const v = view(), zoomed = v.s > 1, upright = v.h > v.w, was = turned;
+  turned = upright && touch && v.w < 600 && state.mode !== 'start';
   stage.classList.toggle('turned', turned);
-  stage.style.width = turned ? innerHeight + 'px' : ''; stage.style.height = turned ? innerWidth + 'px' : '';
+  stage.style.width = turned ? v.h + 'px' : zoomed ? v.w + 'px' : ''; stage.style.height = turned ? v.w + 'px' : zoomed ? v.h + 'px' : '';
+  stage.style.right = stage.style.bottom = zoomed ? 'auto' : ''; stage.style.transformOrigin = zoomed ? '0 0' : '';
+  stage.style.transform = zoomed ? `translate(${v.x}px,${v.y}px) scale(${1 / v.s})${turned ? ` translateX(${v.w}px) rotate(90deg)` : ''}` : '';
   if (turned && !was) state.note = 2.5;
   if (!turned) state.note = 0;
-  const w = turned ? innerHeight : innerWidth, h = turned ? innerWidth : innerHeight, tall = h > w, cw = Math.min(w, h * W / H), ch = cw * H / W;
+  const w = turned ? v.h : v.w, h = turned ? v.w : v.h, tall = h > w, cw = Math.min(w, h * W / H), ch = cw * H / W;
   const home = state.mode === 'start', cover = Math.max(w, h * W / H);
   const wide = home ? cover : cw, high = wide * H / W, top = home ? 0 : tall ? Math.min(64, (h - ch) / 4) : (h - ch) / 2;
   Object.assign(canvas.style, {width: wide + 'px', height: high + 'px', left: (w - wide) * (home ? .72 : .5) + 'px', top: top + 'px'});
@@ -1198,7 +1228,12 @@ for (const t of ['touchend', 'touchcancel']) addEventListener(t, e => setTimeout
 }), true);
 // Zoomed in anyway: writing the page's size rule again snaps it back.
 const sizeRule = document.querySelector('meta[name=viewport]'), sizeText = sizeRule.content;
-globalThis.visualViewport?.addEventListener('resize', () => { if (visualViewport.scale > 1.02) { sizeRule.content = 'width=device-width'; requestAnimationFrame(() => { sizeRule.content = sizeText; scrollTo(0, 0); }); } });
+let wasZoomed = false;
+for (const t of ['resize', 'scroll']) globalThis.visualViewport?.addEventListener(t, () => {
+  const z = visualViewport.scale > 1.01; if (z || wasZoomed) fit();
+  if (z && !wasZoomed) { sizeRule.content = 'width=device-width'; requestAnimationFrame(() => { sizeRule.content = sizeText; }); }
+  wasZoomed = z;
+});
 // The eight keys around S throw the way they sit. S itself stomps.
 const LANE_KEYS = {KeyQ: 'backhigh', KeyW: 'up', KeyE: 'high', KeyA: 'back', KeyD: 'mid', KeyZ: 'backlow', KeyX: 'down', KeyC: 'low', Space: 'mid', Enter: 'mid'};
 addEventListener('keydown', e => {
@@ -1306,7 +1341,7 @@ function pause() {
   $('title').hidden = false; $('logo').hidden = true; showGo('keep', 'Keep Playing'); showUi();
 }
 function gameOver(won) {
-  releaseAll(); state.mode = 'over'; $('title').textContent = won ? 'You Win!' : 'K.O.!'; $('title').hidden = false; $('logo').hidden = true;
+  releaseAll(); state.mode = 'over'; $('title').textContent = won ? 'You Win!' : 'K.O.'; $('title').hidden = false; $('logo').hidden = true;
   $('result').textContent = `${level().name}: ${state.score} Card Point${state.score === 1 ? '' : 's'}${state.caught ? `, ${state.caught} Boss${state.caught > 1 ? 'es' : ''} Caught` : ''}`; $('result').hidden = false; showGo('again', 'Play Again'); showUi();
 }
 $('go').addEventListener('click', () => state.mode === 'start' ? showView('levels') : play());
