@@ -279,7 +279,7 @@ const SHOP = {
 /* ---------- State ---------- */
 const state = {
   mode: 'start', level: 'normal', signs: 'ja', rescue: -1, power: {speed: 0, shield: 0, heal: 0, double: 0}, banner: null, boss: null, road: 0, pace: 1, street: 1, caught: 0, time: 0, scroll: 0, score: 0, damage: 0,
-  hero: {x: 300, v: 0, duck: 0, walk: 0, still: 2, spent: false, lift: 0, vy: 0, jumpAsk: 9, stompT: 9, throwT: 9, catchT: 9, hurtT: 9, kickT: 9, pounce: null, toss: 0},
+  hero: {x: 300, v: 0, duck: 0, walk: 0, still: 2, spent: false, lift: 0, vy: 0, jumpAsk: 9, stompT: 9, throwT: 9, catchT: 9, hurtT: 9, shieldT: 9, kickT: 9, pounce: null, toss: 0},
   rang: null, queued: null, foes: [], shots: [], bombs: [], bits: [], words: [], wrecks: [], cards: [], note: 0, ko: -1,
   nextFoe: 0.6, foeIndex: 0, ally: null, helps: [], called: false,
 };
@@ -424,11 +424,12 @@ function moveFoe(f, dt) {
 }
 // Power-ups: each vehicle gives the one that suits it, and only if he beats it the hard way.
 const POWERS = {
-  jet:   {id: 'speed',  name: 'Super Speed',   colour: '#8fd6f8', how: 'Throw Up When It Is Right Above You', does: 'Faster Throws And Feet', hint: 'NEXT TIME, THROW UP AT IT!'},
-  tank:  {id: 'shield', name: 'Invincible',    colour: '#ffd54a', how: 'Stomp It, Do Not Throw',             does: 'Nothing Hurts You',      hint: 'NEXT TIME, STOMP IT!'},
+  jet:   {id: 'speed',  name: 'Super Speed',   colour: '#ffd54a', how: 'Throw Up When It Is Right Above You', does: 'Faster Throws And Feet', hint: 'NEXT TIME, THROW UP AT IT!'},
+  tank:  {id: 'shield', name: 'Invincible',    colour: '#7fdcff', how: 'Stomp It, Do Not Throw',             does: 'Nothing Hurts You',      hint: 'NEXT TIME, STOMP IT!'},
   heli:  {id: 'heal',   name: 'Medivac',       colour: '#ff9db0', how: 'Jump And Throw Forward',                 does: 'Slowly Refills Your Health',    hint: 'NEXT TIME, JUMP AND THROW!'},
   truck: {id: 'double', name: 'Double Points', colour: '#ffe11a', how: 'Hit It Before Its Second Missile',   does: 'Card Points Count Twice', hint: 'NEXT TIME, HIT IT SOONER!'},
 };
+const ROW = 88;      // height of one countdown meter on screen
 const on = id => state.power[id] > 0;
 function reward(f, earned) {
   if (!f.power) return;
@@ -438,10 +439,12 @@ function reward(f, earned) {
   burst(f.x, f.y, [P.colour, '#fff'], 16);
 }
 // Hits win card points. state.damage counts up; the bar on screen shows what is left as health. When health runs out, each card point buys back one. Not enough to refill it all: K.O.
+// With the shield on, whatever hits him spins away again
+const deflect = b => { b.gone = false; b.out = {x: 620, y: -lerp(260, 620, Math.random())}; burst(b.x - 20, b.y, ['#7fdcff', '#fff'], 10); };
 function hurt(n) {
   const h = state.hero, max = level().health; if (state.rescue >= 0) return;      // safe while the bar refills
   if (blocked()) return;
-  if (on('shield')) { say('NO DAMAGE!', h.x, 225 - h.lift, POWERS.tank.colour); return; }
+  if (on('shield')) { h.shieldT = 0; say('No Damage!', h.x, 225 - h.lift, POWERS.tank.colour); return; }
   state.damage = Math.min(max, state.damage + n); h.hurtT = 0;
   if (state.damage < max) { say(`-${n} HEALTH`, h.x, 225 - h.lift, '#ffe98a'); return; }
   state.words = [];
@@ -642,7 +645,7 @@ function step(dt) {
   for (const id in s.power) s.power[id] = Math.max(0, s.power[id] - dt);
   if (on('heal') && s.rescue < 0) s.damage = Math.max(0, s.damage - level().health * T.power.heal / T.power.last.heal * dt);      // gives back half the bar
   if (s.banner && (s.banner.t += dt) > 1.3) s.banner = null;
-  h.stompT += dt; h.throwT += dt; h.catchT += dt; h.hurtT += dt;
+  h.stompT += dt; h.throwT += dt; h.catchT += dt; h.hurtT += dt; h.shieldT += dt;
 
   // Move forward and back
   const dir = Math.sign((input.right ? 1 : 0) - (input.left ? 1 : 0) + input.pad);
@@ -690,17 +693,17 @@ function step(dt) {
     } else if (f.kind === 'heli' && h.lift < 130 && h.duck < .5) { f.gone = true; burst(f.x, f.y, FIRE, 12); hurt(1); }
   }
   for (const b of s.shots) {
-    b.t += dt; const a = s.ally;
+    b.t += dt; const a = s.ally; if (b.out) { b.x += b.out.x * dt; b.y += b.out.y * dt; b.tilt += 11 * dt; continue; }
     if (a?.blocks > 0 && a.t > .3 && Math.abs(b.x - a.x) < 80 && b.y > GROUND - 300) { b.gone = true; burst(b.x, b.y, ['#fff', '#9be6ff'], 7); blocked(); continue; }
     b.x -= b.v * Math.cos(b.tilt) * dt; b.y -= b.v * Math.sin(b.tilt) * dt;
     if (b.y > GROUND - 4) { b.gone = true; burst(b.x, GROUND - 8, ['#fff', '#c9ced6'], 4); continue; }
     const n = b.w / 2, x = b.x - n * Math.cos(b.tilt), y = b.y - n * Math.sin(b.tilt);      // the nose
-    if (touchesHim(x, y, 4, 4) || touchesHim(b.x, b.y, 4, 4)) { b.gone = true; burst(x, y, FIRE, b.kind === 'missile' ? 12 : 6); hurt(b.damage); }
+    if (touchesHim(x, y, 4, 4) || touchesHim(b.x, b.y, 4, 4)) { b.gone = true; if (on('shield') && s.rescue < 0) deflect(b); else burst(x, y, FIRE, b.kind === 'missile' ? 12 : 6); hurt(b.damage); }
   }
   for (const b of s.bombs) {
     b.t += dt; const p = Math.min(1, b.t * level().shots / T.missile.flight);
     b.x = lerp(b.x0, b.x1, p); b.y = lerp(b.y0, b.y1, p);
-    if (touchesHim(b.x, b.y, 24, 10)) { b.gone = true; burst(b.x - 30, b.y, FIRE, 14); hurt(T.missile.damage); continue; }
+    if (touchesHim(b.x, b.y, 24, 10)) { b.gone = true; if (on('shield') && s.rescue < 0) { shoot('missile', b.x, b.y, 0, 0); deflect(s.shots.at(-1)); } else burst(b.x - 30, b.y, FIRE, 14); hurt(T.missile.damage); continue; }
     if (p >= 1) {
       b.gone = true; burst(b.x1, GROUND - 20, FIRE, 14);
       if (Math.abs(h.x - b.x1) < T.missile.blast && h.lift < T.jump.clear) hurt(T.missile.damage);
@@ -724,7 +727,7 @@ function step(dt) {
     }
     // One throw hits the boss or its cards, never both
     if (s.boss?.phase === 'fight' && !r.spent && (r.head ? r.t > r.time * .44 : touches(r, T.boomerang.radius, s.boss))) { r.spent = 'boss'; const under = r.lane === 'up' && s.boss.B.name === 'butterfly'; if (under) { say('Weak Spot!', s.boss.x, s.boss.y + 130, '#ffe11a', 54); s.trick = true; if (s.boss.act?.wind) { s.boss.act = null; s.boss.wait = .8; } } const was = s.boss; bossHit(under ? 3 : 1); if (!capturing()) hitHead(was, r.head); if (capturing()) return; }
-    for (const b of [...s.shots, ...s.bombs]) if (!b.gone && b.kind !== 'scream' && !(s.boss && r.spent === 'boss') && touches(r, T.boomerang.radius, b)) {
+    for (const b of [...s.shots, ...s.bombs]) if (!b.gone && !b.out && b.kind !== 'scream' && !(s.boss && r.spent === 'boss') && touches(r, T.boomerang.radius, b)) {
       b.gone = true; r.spent = 'card'; burst(b.x, b.y, FIRE, 6); score(1, b.x, b.y - 30); trick(b);
     }
     if (r.t >= r.time) {
@@ -748,7 +751,7 @@ function drift(dt) {
   for (const w of s.words) { w.t += dt; w.y -= 90 * dt; }
   for (const w of s.wrecks) { w.t += dt; w.x -= T.scroll * s.pace * dt; }
   s.foes = s.foes.filter(f => !f.gone && f.x > -f.w);
-  s.shots = s.shots.filter(b => !b.gone && b.x > -60 && b.y > -60);
+  s.shots = s.shots.filter(b => !b.gone && b.x > -60 && b.y > -60 && !(b.out && b.x > W + 80));
   s.wrecks = s.wrecks.filter(w => w.t < 1.2);
   s.bombs = s.bombs.filter(b => !b.gone);
   s.bits = s.bits.filter(b => b.t < b.life);
@@ -1305,6 +1308,18 @@ function drawCapture(b) {
   g.fillStyle = INK; g.fillRect(W / 2 - 145, 196, 410, 36); g.fillStyle = '#fff'; g.fillRect(W / 2 - 140, 201, 400, 26); g.fillStyle = b.pull < .2 && state.time * 8 % 1 < .5 ? '#e8352e' : '#35c3e8'; g.fillRect(W / 2 - 140, 201, 400 * b.pull, 26);
   g.fillStyle = INK; g.fillRect(W / 2 + 58, 190, 5, 48);      // the halfway mark
 }
+// Invincible: a pulsing light blue force field that follows his outline, with a white edge. It flares when it blocks a hit.
+const field = document.createElement('canvas'), ring = document.createElement('canvas');      // built small, then drawn once: quick on a phone
+function drawShield() {
+  const h = state.hero, hit = Math.max(0, 1 - h.shieldT / .25), c = field.getContext('2d'); if (field.width !== sheet.width) field.width = sheet.width; field.height = sheet.height; if (ring.width !== sheet.width) ring.width = sheet.width; ring.height = sheet.height; const q = ring.getContext('2d');
+  g = c; c.setTransform(1 / PX, 0, 0, 1 / PX, 0, 0); drawHero(); g = screen; c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-in';
+  const n = 4 + Math.round(1.5 + 1.5 * Math.sin(state.time * 9)) + Math.round(hit * 3);
+  for (const [colour, k] of [['#fff', n], [hit ? '#c9f3ff' : '#3fc4ff', n - 1], ['#a9e9ff', n - 3]]) {
+    c.fillStyle = colour; c.fillRect(0, 0, field.width, field.height);
+    for (let i = 0; i < 24; i++) { const a = i * Math.PI / 12; q.drawImage(field, Math.round(k * Math.cos(a)), Math.round(k * Math.sin(a))); }
+  }
+  g.drawImage(ring, 0, 0, W, H);
+}
 function draw() {
   const s = state;
   const k = canvas.width / W; g = screen; g.setTransform(k, 0, 0, k, 0, 0); g.imageSmoothingEnabled = false;
@@ -1341,12 +1356,10 @@ function draw() {
   if (s.mode !== 'start') drawHero();      // the real mascot is on the start screen's banner
   if (s.rang) drawBoomerang(s.rang.x, s.rang.y, s.time * 26, 1.45);
   snap(actor, HERO); g = screen;
-  const fading = id => s.power[id] > 1.2 || s.time * 8 % 1 < .5;      // blinks just before it runs out
+  const fading = id => s.power[id] > 1 || s.time * 8 % 1 < .5;      // blinks just before it runs out
   if (on('speed') && fading('speed')) for (const i of [3, 2, 1]) { g.globalAlpha = .3 / i; g.drawImage(sheet, -i * 26, 0, W, H); } g.globalAlpha = 1;
+  if (on('shield') && fading('shield')) drawShield();
   g.drawImage(sheet, 0, 0, W, H);
-  if (on('shield') && fading('shield')) for (let i = 0; i < 28; i++) {
-    const a = i * Math.PI / 14 + s.time * 1.5; g.fillStyle = i % 2 ? '#fff' : POWERS.tank.colour; g.fillRect(grid(h.x + 10 + 175 * Math.cos(a)), grid(GROUND - 185 - h.lift + 205 * Math.sin(a)), 15, 15);
-  }
   if (on('heal')) for (let i = 0; i < 5; i++) {
     const t = (s.time * .8 + i * .2) % 1, x = grid(h.x - 100 + i * 52), y = grid(GROUND - 60 - h.lift - t * 300); g.globalAlpha = 1 - t; g.fillStyle = '#e8352e'; g.fillRect(x - 5, y - 15, 20, 40); g.fillRect(x - 15, y - 5, 40, 20); g.fillStyle = '#fff'; g.fillRect(x, y - 10, 10, 30); g.fillRect(x - 10, y, 30, 10); g.globalAlpha = 1;
   }
@@ -1391,12 +1404,13 @@ function draw() {
     g.fillStyle = left > 2 / 3 ? '#3fc35a' : left > 1 / 3 ? '#ffd21f' : '#e8352e'; g.fillRect(151 + L, 25, 228 * left, 22);
     // Power-ups running now: badge, name and a bar of time left
     Object.values(POWERS).filter(p => on(p.id)).forEach((p, i) => {
-      const y = 92 + i * 58; stamp(BADGE[p.id], 42 + L, y, undefined, 2.6); outlined(p.name, 78 + L, y - 9, 28, p.colour, 'left');
-      g.fillStyle = INK; g.fillRect(78 + L, y + 10, 190, 14); g.fillStyle = p.colour; g.fillRect(81 + L, y + 13, 184 * s.power[p.id] / TUNE.power.last[p.id], 8);
+      const t = s.power[p.id], y = 104 + i * ROW, low = t <= 1 && s.time * 8 % 1 < .5, beat = t % 1 > .8 ? 12 : 0; stamp(BADGE[p.id], 50 + L, y, undefined, 3.4); outlined(p.name, 94 + L, y - 18, 35, p.colour, 'left');
+      g.fillStyle = INK; g.fillRect(92 + L, y + 4, 242, 32); g.fillStyle = '#59617f'; g.fillRect(97 + L, y + 9, 232, 22); g.fillStyle = low ? '#fff' : p.colour; g.fillRect(97 + L, y + 9, 232 * t / TUNE.power.last[p.id], 22);
+      outlined(Math.ceil(t), 372 + L, y + 4, 66 + beat, low ? p.colour : '#fff');
     });
   }
   if (s.ally && s.mode !== 'start') {                   // who is helping, and for how much longer
-    const a = s.ally, y = 92 + Object.values(POWERS).filter(p => on(p.id)).length * 58, L = edgeL + 16; outlined(a.sp === 1 ? `${a.name}: ${a.blocks} Block${a.blocks === 1 ? '' : 's'} Left` : a.name, L, y - 9, 28, TIER_COLOUR[a.tier], 'left');
+    const a = s.ally, y = 92 + Object.values(POWERS).filter(p => on(p.id)).length * ROW, L = edgeL + 16; outlined(a.sp === 1 ? `${a.name}: ${a.blocks} Block${a.blocks === 1 ? '' : 's'} Left` : a.name, L, y - 9, 28, TIER_COLOUR[a.tier], 'left');
     g.fillStyle = INK; g.fillRect(L, y + 10, 252, 14); g.fillStyle = TIER_COLOUR[a.tier]; g.fillRect(L + 3, y + 13, 246 * Math.max(0, 1 - a.t / TUNE.recruit.time), 8);
   }
   if (s.banner && s.rescue < 0 && s.ko < 0) outlined(s.banner.text, W / 2, 180, 76 * Math.min(1, .5 + (s.banner.t - (s.banner.t0 ??= s.banner.t)) * 4), s.banner.colour);
