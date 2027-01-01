@@ -303,11 +303,13 @@ function throwBoomerang(lane) {
   }
   const [tall, d] = AIM[lane], from = hand(d || 1), T = TUNE.boomerang;
   // Thrown backwards it only needs to reach the edge of the screen
-  const reach = d < 0 ? Math.max(260, Math.min(T.reach, state.hero.x - 60)) : T.reach;
+  let reach = d < 0 ? Math.max(260, Math.min(T.reach, state.hero.x - 60)) : T.reach;
   // Jumping lifts the up, high and mid throws with him. Low still aims at the ground.
-  const lift = state.hero.lift, aim = tall === 'low' ? TUNE.lanes.low : tall === 'down' ? 606
+  const lift = state.hero.lift; let aim = tall === 'low' ? TUNE.lanes.low : tall === 'down' ? 606
     : tall === 'up' ? T.top : Math.max(T.top, TUNE.lanes[tall] - lift);
-  state.rang = {lane, tall, d, turn: d < 0 && holdsBack(), reach, aim, air: lift > 0, time: (tall === 'up' ? T.upTime : tall === 'down' ? .42 : T.time * (.45 + .55 * reach / T.reach)) / Math.max(on('speed') ? TUNE.power.throwSpeed : 1, allySpeed()), t: 0, from, x: from.x, y: from.y, trail: []};
+  const foe = state.boss, head = foe?.B.name === 'dragon' && foe.phase === 'fight' && d > 0 && tall !== 'low' ? lift > 50 ? 2 : tall === 'high' ? 1 : 0 : null;
+  if (head) { const q = headAt(foe, head); reach = Math.max(220, q.x - 15 - from.x); aim = q.y - 5; }
+  state.rang = {head, lane, tall, d, turn: d < 0 && holdsBack(), reach, aim, air: lift > 0, time: (tall === 'up' ? T.upTime : tall === 'down' ? .42 : T.time * (.45 + .55 * reach / T.reach)) / Math.max(on('speed') ? TUNE.power.throwSpeed : 1, allySpeed()), t: 0, from, x: from.x, y: from.y, trail: []};
   state.hero.throwT = 0;
 }
 
@@ -356,7 +358,7 @@ function spawn(kind, power = false) {
   const f = TUNE.foes[kind];
   state.foes.push({kind, x: W + f.w / 2, y: f.y, w: f.w, h: f.h, t: 0, wait: f.first, left: f.shots, phase: 'in', stop: 0, fired: -9, tilt: .6, range: lerp(430, 560, Math.random()), power});
 }
-const shoot = (kind, x, y, v, damage, tilt = 0) => state.shots.push({kind, x, y, v: v * level().shots, damage, tilt, w: {shell: 24, bullet: 18, missile: 56, card: 44, slab: 50, ray: 36}[kind], h: {missile: 40, card: 58, slab: 50, ray: 50}[kind] || 16, t: 0});
+const shoot = (kind, x, y, v, damage, tilt = 0) => state.shots.push({kind, x, y, v: v * level().shots, damage, tilt, w: {shell: 24, bullet: 18, missile: 56, card: 44, slab: 50, ray: 36, scream: 44}[kind], h: {missile: 40, card: 58, slab: 50, ray: 50}[kind] || 16, t: 0});
 function moveFoe(f, dt) {
   const k = TUNE.foes[f.kind]; f.t += dt;
   if (f.kind === 'tank') {                              // always rolls forward: its speed must stay above the street's (TUNE.scroll)
@@ -436,6 +438,18 @@ const cubeSpot = () => ({x: state.hero.x + 150, y: GROUND - 235});
 const LOW = 600, MID = 445, HIGH = 322;
 // Fire from a spot towards him: it arrives at that height where he is standing now
 const fireAt = (b, kind, x, y, aim, v, damage, hue) => { shoot(kind, x, y, v, damage, Math.atan2(y - aim, x - state.hero.x)); state.shots.at(-1).hue = hue; };
+const headAt = (b, i) => ({x: b.x + HEADS[i][0], y: b.y + HEADS[i][1]});
+// A head left alone powers up and turns pink. The more that are pink already, the faster the rest follow. Hitting a head resets it.
+const HEAD_TIME = [8, 10, 1.3], PINK_HOW = ['Forward!', 'Angle Up!', 'Jump And Throw!'];
+function stepHeads(b, dt) {
+  b.power ??= [0, -.35, -.7]; if (b.act?.scream && !b.warn) return;
+  const pink = b.power.filter(q => q >= 1).length; b.power = b.power.map(q => q >= 1 ? q : q + dt / HEAD_TIME[Math.min(2, pink)]);
+  if (b.power.every(q => q >= 1)) b.due = true;
+}
+function hitHead(b, i) {
+  if (!b.power || i == null) return; const was = b.power[i] >= 1; b.power[i] = 0; b.due = false; if (was) burst(b.x + HEADS[i][0], b.y + HEADS[i][1], ['#ff2fae', '#fff'], 10);
+  if (b.act?.scream && b.warn) { b.act = null; b.warn = 0; b.wait = 1; say('Scream Stopped!', b.x - 150, b.y - 120, '#ff9df0', 54); }
+}
 const headShot = (b, i, aim, v) => { const [hx, hy] = HEADS[i]; fireAt(b, 'ray', b.x + hx - 70, b.y + hy + 48, aim, v, 1, i); };
 // One boss per round, three attacks each. They come in this order, so each one is met on its own before it repeats.
 // An attack: warn = seconds its name shows first, at = when each shot leaves, go(boss, shot number) fires it, lasts = when it is over, rest = the pause after.
@@ -446,11 +460,14 @@ const BOSSES = [
       {name: 'Card Shot!', warn: .7, at: [0, .42, .84], lasts: 1, rest: 1, go: b => shoot('card', b.x - 110, b.y + 20, 320, 1)},
       // From up high, each card aimed at where he is right then: keep walking
       {name: 'Card Dive!', warn: .9, high: true, at: [0, .4, .8], lasts: 1, rest: 1, go: b => fireAt(b, 'card', b.x - 110, b.y + 20, 540, 380, 1)},
-      // The wind sends the boomerang straight back. Short, so the fight doesn't drag
-      {name: 'Flutter Force!', warn: .8, wind: true, at: [], lasts: 1.5, rest: .5},
+      // The wind sends every forward throw straight back. Crouching draws it in; then he runs underneath and throws straight up, which ends it early
+      {name: 'Flutter Force!', warn: .8, wind: true, at: [], lasts: 4.5, rest: .5},
     ],
     step(b, dt) {
-      const to = b.act?.high ? 278 : b.act?.wind ? 362 : 362 + 90 * Math.sin(b.t * 1.5); b.y += (to - b.y) * Math.min(1, dt * (b.phase === 'in' ? 60 : 7)); b.frame = [0, 1, 2, 1][state.time * (b.act?.wind ? 26 : 11) & 3];
+      const h = state.hero;
+      if (windy() && h.duck > .5) { b.lure = Math.min(1, (b.lure || 0) + dt * 1.5); b.lureX = Math.min(h.x + 330, 760); } else if (!windy()) b.lure = Math.max(0, (b.lure || 0) - dt * 1.2);      // once drawn in, it stays close until the wind drops
+      if (b.phase === 'fight') b.x += (lerp(b.B.x, b.lureX ?? b.B.x, smooth(b.lure || 0)) - b.x) * Math.min(1, dt * 6);
+      const to = b.lure > 0 ? lerp(362, 235, smooth(b.lure * 1.6)) : b.act?.high ? 278 : b.act?.wind ? 362 : 362 + 90 * Math.sin(b.t * 1.5); b.y += (to - b.y) * Math.min(1, dt * (b.phase === 'in' ? 60 : 7)); b.frame = [0, 1, 2, 1][state.time * (b.act?.wind ? 26 : 11) & 3];
       fight(b, dt);
     }},
   {name: 'turtle', names: ['Slabshell', 'Shellshine', 'Blingshell', 'Sparkleshell'], x: 1040, w: 170, h: 320, top: 200, feet: 198, more: 2, prize: 125,
@@ -471,10 +488,11 @@ const BOSSES = [
       {name: 'Card Shot!', warn: .7, at: [0, .9, 1.8], lasts: 2, rest: 1, heads: [0, 2, 1], go: (b, i) => headShot(b, [0, 2, 1][i], [LOW, HIGH, MID][i], 400)},
       // One head sweeps from high to low: crouch, then jump
       {name: 'Card Stream!', warn: .8, at: [0, .17, .34, 1, 1.15], lasts: 1.3, rest: 1.2, heads: [1, 1, 1, 1, 1], go: (b, i) => headShot(b, 1, i < 3 ? HIGH - 14 + i * 7 : LOW, 430)},
-      // All three heads at once. The low one is fastest: jump, knock the middle one down, then crouch under the last
-      {name: 'Triple Blast!', warn: 1, at: [0], lasts: .5, rest: 2.6, heads: [3], go: b => { headShot(b, 0, LOW, 420); headShot(b, 1, MID, 335); headShot(b, 2, HIGH, 275); }},
     ],
+    // When all three heads are pink: a rainbow burst from every mouth. They can't be knocked down: jump the first, then stay crouched
+    special: {name: 'Synchro Scream!', warn: 1.1, scream: true, at: [0], lasts: .5, rest: 3, heads: [3], go: b => { [[LOW, 520], [HIGH, 235], [HIGH - 10, 225]].forEach(([aim, v], i) => { const q = headAt(b, i); fireAt(b, 'scream', q.x - 70, q.y + 48, aim, v, 2, i); }); b.power = [0, 0, 0]; b.due = false; }},
     step(b, dt) {
+      if (b.phase === 'fight') stepHeads(b, dt);
       b.frame = state.time * 3 % 3 | 0; fight(b, dt);
       const a = b.act, i = a ? b.warn ? 0 : b.shot : -1; b.head = a && b.phase === 'fight' && i < a.at.length && (b.warn || a.at[i] - b.actT < .5) ? a.heads[i] : a && i && b.actT - a.at[i - 1] < .2 ? a.heads[i - 1] : -1;
     }},
@@ -482,7 +500,7 @@ const BOSSES = [
 // Wait, warn, attack, rest, then on to the next one
 function fight(b, dt) {
   if (b.phase !== 'fight') return;
-  if (!b.act) { if ((b.wait -= dt) > 0) return; b.act = b.B.attacks[b.turn++ % 3]; b.warn = b.act.warn; b.actT = 0; b.shot = 0; return; }
+  if (!b.act) { if ((b.wait -= dt) > 0) return; b.act = b.due ? b.B.special : b.B.attacks[b.turn++ % b.B.attacks.length]; b.warn = b.act.warn; b.actT = 0; b.shot = 0; return; }
   if (b.warn) { b.warn = Math.max(0, b.warn - dt); return; }
   b.actT += dt; const a = b.act; while (b.shot < a.at.length && b.actT >= a.at[b.shot]) a.go(b, b.shot++);
   if (b.actT >= a.lasts) { b.act = null; b.wait = a.rest; }
@@ -574,9 +592,9 @@ function stepAlly(dt) {
   for (const q of s.helps) {                            // its shots fly straight to what they were aimed at
     q.t += dt; const f = q.foe, live = !f.gone && (f !== s.boss || f.phase === 'fight'); if (live) q.d = Math.atan2(f.y - q.y, f.x - q.x);
     q.x += Math.cos(q.d) * k.shot * dt; q.y += Math.sin(q.d) * k.shot * dt;
-    for (const b of [...s.shots, ...s.bombs]) if (!b.gone && Math.hypot(b.x - q.x, b.y - q.y) < 50) { b.gone = true; burst(b.x, b.y, FIRE, 6); score(1, b.x, b.y - 30); }
+    for (const b of [...s.shots, ...s.bombs]) if (!b.gone && b.kind !== 'scream' && Math.hypot(b.x - q.x, b.y - q.y) < 50) { b.gone = true; burst(b.x, b.y, FIRE, 6); score(1, b.x, b.y - 30); }
     if (live && Math.hypot(f.x - q.x, f.y - q.y) < 40 + f.w / 4) {
-      q.gone = true; if (f === s.boss) { bossHit(q.hits); if (capturing()) return; }
+      q.gone = true; if (f === s.boss) { bossHit(q.hits); if (capturing()) return; if (f.power) hitHead(f, f.power.indexOf(Math.max(...f.power))); }
       else { f.gone = true; burst(f.x, f.y, FIRE, 12); score(TUNE.foes[f.kind].points, f.x, f.y - 50); reward(f, true); }      // a power-up it wins is his
     }
     if (q.x > W + 60 || q.x < -60 || q.y < -60 || q.y > H) q.gone = true;
@@ -677,8 +695,8 @@ function step(dt) {
       reward(f, f.kind === 'jet' ? r.lane === 'up' : f.kind === 'heli' ? r.air : f.kind === 'truck' && f.stop + (f.phase === 'aim') < 2);
     }
     // One throw hits the boss or its cards, never both
-    if (s.boss?.phase === 'fight' && !r.spent && touches(r, T.boomerang.radius, s.boss)) { r.spent = 'boss'; bossHit(); if (capturing()) return; }
-    for (const b of [...s.shots, ...s.bombs]) if (!b.gone && !(s.boss && r.spent === 'boss') && touches(r, T.boomerang.radius, b)) {
+    if (s.boss?.phase === 'fight' && !r.spent && (r.head ? r.t > r.time * .44 : touches(r, T.boomerang.radius, s.boss))) { r.spent = 'boss'; const under = r.lane === 'up' && s.boss.B.name === 'butterfly'; if (under) { say('Weak Spot!', s.boss.x, s.boss.y + 130, '#ffe11a', 54); s.trick = true; if (s.boss.act?.wind) { s.boss.act = null; s.boss.wait = .8; } } const was = s.boss; bossHit(under ? 3 : 1); if (!capturing()) hitHead(was, r.head); if (capturing()) return; }
+    for (const b of [...s.shots, ...s.bombs]) if (!b.gone && b.kind !== 'scream' && !(s.boss && r.spent === 'boss') && touches(r, T.boomerang.radius, b)) {
       b.gone = true; r.spent = 'card'; burst(b.x, b.y, FIRE, 6); score(1, b.x, b.y - 30); trick(b);
     }
     if (r.t >= r.time) {
@@ -1212,12 +1230,19 @@ function outlined(text, x, y, size, fill, align = 'center') {
   g.lineJoin = 'round'; g.lineWidth = size / 4; g.strokeStyle = INK; g.strokeText(text, x, y); g.fillStyle = fill; g.fillText(text, x, y);
 }
 
+const pinkOnes = new Map();
+const pinkArt = img => { let c = pinkOnes.get(img); if (!c) { c = blank(img); const q = c.getContext('2d'); q.drawImage(img, 0, 0); q.globalCompositeOperation = 'source-atop'; q.globalAlpha = .6; q.fillStyle = '#ff1fa8'; q.fillRect(0, 0, c.width, c.height); pinkOnes.set(img, c); } return c; };
 function drawBoss(b) {
   const size = b.size ?? 1, z = BPX * size, shake = b.hurtT < .2 || b.phase === 'pull' ? (state.time * 30 & 1) * 6 - 3 : 0, img = bossPicture(b), x = b.x + shake;
   g.imageSmoothingEnabled = b.phase === 'caught';      // shrunk to fit the cube
   if (b.warn && b.phase === 'fight' && state.time * 9 % 1 < .6) { const q = rim(bossCoat(b), '#ffe11a'); for (const [u, v] of [[-3, 0], [3, 0], [0, -3], [0, 3]]) stamp(q, x + u, b.y + v, undefined, z); }
   if (size > 0) { stamp(b.hurtT < .12 ? glow(bossCoat(b), '#fff') : img, x, b.y, undefined, z); if (b.tier === 3) twinkle(g, x, b.y, img.width * z * .8, img.height * z * .8, 48 * size); } g.imageSmoothingEnabled = false;
-  if (b.phase === 'fight') { g.fillStyle = INK; const y = b.y - b.B.top; g.fillRect(x - 85, y, 170, 22); g.fillStyle = '#fff'; g.fillRect(x - 80, y + 5, 160, 12); g.fillStyle = '#e8352e'; g.fillRect(x - 80, y + 5, 160 * b.hp / b.max, 12);
+  if (b.phase === 'fight') { g.fillStyle = INK; const y = Math.max(66, b.y - b.B.top); g.fillRect(x - 85, y, 170, 22); g.fillStyle = '#fff'; g.fillRect(x - 80, y + 5, 160, 12); g.fillStyle = '#e8352e'; g.fillRect(x - 80, y + 5, 160 * b.hp / b.max, 12);
+    if (b.power) b.power.forEach((q, i) => {
+      if (q < .75 || state.time * (q < 1 ? 4 : 7) % 1 > .62) return; const c = headAt(b, i); g.save(); g.beginPath(); g.ellipse(c.x - 2, c.y - 20, 92, 68, 0, 0, 7); g.clip();
+      const e = rim(bossCoat(b), '#ff1fa8'); for (const [u, v] of [[-5, 0], [5, 0], [0, -5], [0, 5]]) stamp(e, x + u, b.y + v, undefined, z); stamp(pinkArt(bossCoat(b)), x, b.y, undefined, z); g.restore();
+    });
+    if (b.power) b.power.forEach((q, i) => { if (q >= 1) outlined(PINK_HOW[i], i === 2 ? Math.min(W - 145, b.x + 190) : b.x + [-300, -265][i], b.y + [-75, -190, -215][i], 32, '#ff9df0'); });
     if (b.act && (b.warn || b.actT < .5)) outlined(b.act.name, Math.min(W - 190, b.x - (b.B.feet ? 10 : 40)), y < 110 ? y + 54 : Math.max(97, y - 34), 43 * Math.min(1, .6 + (b.act.warn - b.warn) * 4), '#ffe11a');
     if (windy()) { g.fillStyle = '#fff'; for (let i = 0; i < 26; i++) { const t = (state.time * 1.5 + i * .381) % 1, n = 50 + i % 4 * 30; g.globalAlpha = Math.min(1, t * 5, (1 - t) * 2.5) * .8; g.fillRect(grid(lerp(b.x - 110, state.hero.x + 120, t)), grid(190 + i * 67 % 390 + 14 * Math.sin(t * 7 + i)), n, 5); } g.globalAlpha = 1; } }
 }
@@ -1300,6 +1325,9 @@ function draw() {
     const i = q.sp === 0 ? CARD[0] : q.sp === 1 ? SPRITES.slab : SPRITES.ray[q.hue]; g.save(); g.translate(q.x, q.y); if (q.sp === 1) g.rotate((q.t * 14 | 0) * Math.PI / 4); stamp(rim(i, '#fff'), 0, 0, undefined, q.sp ? PX : 4); stamp(i, 0, 0, undefined, q.sp ? PX : 4); g.restore();
   }
   for (const b of s.shots) {
+    if (b.kind === 'scream') {                          // sound waves in foil colours
+      g.save(); g.translate(b.x, b.y); g.rotate(b.tilt); g.lineCap = 'butt'; for (let i = 0; i < 4; i++) { const n = 16 + i * 11; for (const [w, c] of [[11, INK], [7, RAINBOW[(i + b.hue * 2 + (state.time * 16 | 0)) % 7]]]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.ellipse(26 - i * 15, 0, n * .5, n, 0, Math.PI * .6, Math.PI * 1.4); g.stroke(); } } g.restore(); continue;
+    }
     if (b.kind === 'slab') { g.save(); g.translate(b.x, b.y); g.rotate((b.t * 14 | 0) * Math.PI / 4); stamp(SPRITES.slab, 0, 0); g.restore(); continue; }
     if (b.kind === 'card') { stamp(CARD[0], b.x, b.y + 4 * Math.sin(b.t * 9), undefined, 4); continue; }      // face on, so you can see what it is
     if (b.kind !== 'missile') { stamp(b.kind === 'ray' ? SPRITES.ray[b.hue] : SPRITES[b.kind], b.x, b.y); continue; }
@@ -1341,6 +1369,8 @@ function draw() {
     g.fillStyle = INK; g.fillRect(L, y + 10, 252, 14); g.fillStyle = TIER_COLOUR[a.tier]; g.fillRect(L + 3, y + 13, 246 * Math.max(0, 1 - a.t / TUNE.recruit.time), 8);
   }
   if (s.banner && s.rescue < 0 && s.ko < 0) outlined(s.banner.text, W / 2, 180, 76 * Math.min(1, .5 + (s.banner.t - (s.banner.t0 ??= s.banner.t)) * 4), s.banner.colour);
+  // How to beat the wind, until he has done it once
+  if (!s.trick && !s.banner && s.rescue < 0 && s.ko < 0 && s.boss?.phase === 'fight' && s.boss.act?.wind) outlined((s.boss.lure || 0) < .9 ? 'Crouch To Draw It In' : 'Run Under It And Throw Up!', (s.boss.lure || 0) < .9 ? 400 : Math.min(W - 275, s.boss.x + 470), 160, 42, '#fff');
   if (s.rescue >= 0) { outlined('Saved By Your Cards!', W / 2, 180, 68, '#ffe11a'); outlined(`-${level().health} Card Points`, W / 2, 242, 40, '#fff'); }
   if (capturing() && s.mode !== 'start') drawCapture(s.boss);
   if (s.ko >= 0 && s.mode === 'play') outlined('K.O.', W / 2, 300, 130 * Math.min(1, .4 + s.ko * 3), '#ff5a4f');
@@ -1564,7 +1594,7 @@ const HOW = {
     .map(([k, n, t, d]) => cell(SPRITES[k][0] || SPRITES[k], n, t, d)).join('')),
   'Power-Ups': () => cells(`<p>Vehicles With A Flashing Outline Carry A Power-Up. Each One Lasts 5 Seconds.</p>` + [['heli', 'Helicopter'], ['tank', 'Tank'], ['jet', 'Jet'], ['truck', 'Missile Truck']]
     .map(([k, n]) => cell(BADGE[POWERS[k].id], POWERS[k].name, POWERS[k].does, `${n}: ${POWERS[k].how}`, true)).join('')),
-  Bosses: () => cells(`<p>A ${BEASTS.full} Ends Every Round. They Return In Silver, Gold And Foil!</p>` + [[BUTTERFLY[0], '1. Beat The Boss', 'One Hit Per Throw', 'Jump, Crouch, Or Knock Its Cards Down'], [CUBE[0], '2. Pull It In', 'Card Points Pull It Halfway', 'No Points? You Have To Tap Even More'],
+  Bosses: () => cells(`<p>A ${BEASTS.full} Ends Every Round. They Return In Silver, Gold And Foil!</p>` + [[BUTTERFLY[0], '1. Beat The Boss', 'One Hit Per Throw', 'Jump, Crouch, Or Knock Its Shots Down'], [CUBE[0], '2. Pull It In', 'Card Points Pull It Halfway', 'No Points? You Have To Tap Even More'],
     [BADGE.speed, '3. Rapid Tap To Capture', touch ? 'Hit The Capture Button' : 'Hit The Space Key', 'Tap Too Slowly And The Boss Escapes'], [BIG_CARD, '4. Recruit It', 'Call It In Later For Help', `Costs ${TUNE.recruit.cost} Card Points, Then It Rests`]].map(q => cell(...q, true)).join('')),
 };
 function showHow(page = 'Controls') {
