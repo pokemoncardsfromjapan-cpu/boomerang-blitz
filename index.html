@@ -868,8 +868,9 @@ let eyes = '', dressed = false;      // eyes: 'mark' paints them pink so a recol
 const bossHat = (x, a, b, k, turn) => { x.save(); x.translate(a, b); x.rotate(turn); x.scale(k, k);
   part(x, 'M-36 0L-28 -46L-4 -55L12 -44L30 -53L38 0Z', '#cf9a60', 7); x.fillStyle = '#3d2110'; x.fillRect(-34, -15, 70, 14); x.beginPath(); x.roundRect(-80, -5, 160, 19, 9); x.fillStyle = '#cf9a60'; x.fill(); x.lineWidth = 7; x.strokeStyle = LINE; x.stroke(); x.restore(); };
 const JERSEY = '#e8352e', BAND = '#26347f';
+let mean = 0;      // 0 normal, 1 silver, 2 gold, 3 foil: each step has a few more spikes, longer teeth and wider eyes, but it stays the same beast
 // A beast's eye: slanted, glowing, with a slit pupil under a heavy brow. Faces left
-function glare(x, a, b, w, h, c, skin) {
+function glare(x, a, b, w, h, c, skin) { h *= 1 + .08 * mean;
   const q = `M${a - w} ${b + h * .5}L${a + w * .9} ${b - h}L${a + w} ${b + h * .35}L${a + w * .1} ${b + h}Z`;
   if (eyes === 'mark') { const p = new Path2D(q); x.fillStyle = x.strokeStyle = '#ff00ff'; x.lineWidth = 4; x.fill(p); return; }
   if (eyes === 'shut') { part(x, q, skin, 0); wire(x, `M${a - w} ${b + h * .2}L${a} ${b + h * .8}L${a + w} ${b + h * .1}`, LINE, 7); return; }
@@ -877,35 +878,37 @@ function glare(x, a, b, w, h, c, skin) {
   wire(x, `M${a - w - 9} ${b + h * .1}L${a + w + 6} ${b - h - 7}`, LINE, 12);
 }
 // Teeth and claws: a row of triangles. h below zero points up
-const fangs = (x, list, w, h, c = '#fff3cf') => { for (const [a, b] of list) part(x, `M${a - w / 2} ${b}L${a + w / 2} ${b}L${a} ${b + h}Z`, c, 4); };
-// ---- Boss 1: the butterfly. Torn wings with glaring eyespots, hooked jaws and a stinger. Three frames: wings up, halfway, down
-const butterflyAt = f => bossArt(570, 440, x => { const flap = [0, .42, .9][f];
-  x.translate(-10, 20);
-  const rim = '#34323c', blue = '#66616b', pink = '#8c8288', hide = '#56525d', dark = '#37343f', ruff = '#a39a9c', horn = '#e6dcc0', RED = eyes === 'mark' ? '#ff00ff' : '#ff2d20';
-  const fore = s => `M0 -2L${s * 26} -74L${s * 88} -158L${s * 206} -204L${s * 184} -152L${s * 210} -118L${s * 172} -100L${s * 184} -58L${s * 130} -52L${s * 110} -14L${s * 50} 10Z`;
-  const hind = s => `M0 0L${s * 88} -14L${s * 170} 28L${s * 140} 54L${s * 164} 96L${s * 122} 92L${s * 120} 158L${s * 88} 116L${s * 44} 84Z`;
+const fangs = (x, list, w, h, c = '#fff3cf') => { w *= 1 + .07 * mean; h *= 1 + .2 * mean; for (const [a, b] of list) part(x, `M${a - w / 2} ${b}L${a + w / 2} ${b}L${a} ${b + h}Z`, c, 4); };
+// ---- Boss 1: the butterfly. Dark grey with deep blue and purple wings and red eyes. Each side is one big rounded wing. Three frames: wings open, halfway, folding
+const WING = s => `M0 -6C${s * 14} -96 ${s * 88} -206 ${s * 192} -218C${s * 254} -222 ${s * 262} -164 ${s * 240} -112C${s * 230} -86 ${s * 216} -68 ${s * 200} -54C${s * 232} -36 ${s * 240} 6 ${s * 222} 50C${s * 206} 90 ${s * 176} 112 ${s * 148} 116C${s * 150} 140 ${s * 142} 164 ${s * 124} 172C${s * 110} 160 ${s * 108} 136 ${s * 102} 120C${s * 58} 116 ${s * 16} 64 0 18Z`;
+const butterflyAt = f => bossArt(660, 540, x => {
+  x.translate(-4, 24);
+  const edge = '#2b2935', hide = '#56525d', dark = '#37343f', ruff = '#a39a9c', horn = '#e6dcc0', RED = eyes === 'mark' ? '#ff00ff' : '#ff2d20', open = [1, .74, .46][f], lean = [0, .1, .2][f];
+  const rays = [[40, -260], [150, -260], [250, -190], [270, -90], [206, -54], [270, 20], [200, 110], [124, 180], [40, 150]], cell = ['#4b3a86', '#5a3fa6', '#3553b4', '#2f78c4', '#3d3a6c', '#6f3f9e', '#4a50b6', '#7a4596'];
   const wing = near => {
-    const s = near ? 1 : -1; x.save(); x.translate(near ? 6 : -10, -4); x.rotate(s * flap); x.scale(near ? 1 : .8, 1);
-    x.save(); x.rotate(-s * flap * .35); part(x, hind(s), rim, 8, () => { x.save(); x.translate(s * 4, 4); x.scale(.8, .8); part(x, hind(s), pink, 0); x.restore(); wire(x, `M0 0L${s * 160} 90`, rim, 8); wire(x, `M0 0L${s * 116} 150`, rim, 8); }); x.restore();
-    part(x, fore(s), rim, 8, () => { x.save(); x.translate(s * 5, -6); x.scale(.82, .82); part(x, fore(s), blue, 0); x.restore();
-      wire(x, `M0 0L${s * 200} -200`, rim, 9); wire(x, `M0 0L${s * 200} -116`, rim, 9);
-      // the eyespot: an angry eye
-      part(x, `M${s * 92} -126L${s * 150} -124L${s * 138} -88L${s * 104} -84Z`, '#a3211f', 7); part(x, `M${s * 110} -116L${s * 134} -116L${s * 128} -98L${s * 114} -96Z`, RED, 0); });
+    const s = near ? 1 : -1, w = WING(s); x.save(); x.translate(near ? 8 : -14, -4); x.rotate(s * lean); x.scale(open * (near ? 1 : .86), 1);
+    // the meaner ones grow thorns along the edge
+    for (const [a, b, c, d, p, q] of [[222, -74, 246, -106, 284, -74], [222, 44, 232, 10, 274, 44], [196, -216, 238, -204, 250, -262], [166, 108, 196, 90, 212, 142], [88, -172, 124, -198, 84, -232]].slice(0, [0, 2, 4, 5][mean])) part(x, `M${s * a} ${b}L${s * c} ${d}L${s * p} ${q}Z`, edge, 7);
+    part(x, w, edge, 9, () => {
+      x.save(); x.translate(s * 8, -4); x.scale(.87, .87); x.clip(new Path2D(w));
+      for (let i = 0; i < 8; i++) part(x, `M0 0L${s * rays[i][0]} ${rays[i][1]}L${s * rays[i + 1][0]} ${rays[i + 1][1]}Z`, cell[i], 0);
+      x.save(); x.scale(.46, .5); part(x, w, hide, 0); x.restore();
+      for (const [a, b] of rays.slice(1, 8)) wire(x, `M0 0L${s * a} ${b}`, edge, 9); x.restore();
+      for (const [a, b] of [[206, -198], [238, -160], [230, -122], [214, -22], [222, 20], [206, 60], [176, 94]]) { x.fillStyle = '#a9b8ea'; x.fillRect(s * a - 7, b - 7, 13, 13); }
+      part(x, `M${s * 130} -148L${s * 186} -146L${s * 176} -106L${s * 142} -102Z`, edge, 0); part(x, `M${s * 142} -138L${s * 174} -137L${s * 168} -116L${s * 148} -113Z`, RED, 0);      // an angry eyespot
+    });
     x.restore();
   };
   wing(false); wing(true);
-  // tail, curled forward with a stinger
-  part(x, 'M-34 130L-84 158L-28 160Z', horn, 6);
-  part(x, 'M-6 20L44 20L74 62L72 112L40 150L-16 164L-38 146L-34 126L4 118L18 92L8 62Z', dressed ? JERSEY : hide, 8, () => { if (dressed) { wire(x, 'M0 74L84 66', '#fff', 24); wire(x, 'M0 74L84 66', BAND, 9); part(x, 'M-50 104L100 92L90 180L-60 180Z', hide, 0); wire(x, 'M14 132L36 158', dark, 13); return; } for (const d of ['M2 50L70 36', 'M12 84L84 82', 'M14 110L70 134', 'M-2 120L14 166']) wire(x, d, dark, 13); });
-  // hooked legs
-  for (const d of ['M-40 20L-78 50L-66 84', 'M-18 34L-46 74L-30 106']) { wire(x, d, LINE, 17); wire(x, d, hide, 7); }
-  // spiky ruff
-  part(x, 'M-58 22L-70 -2L-44 -14L-40 -42L-14 -30L10 -44L16 -18L40 -8L26 10L36 34L8 30L-8 52L-26 32L-50 44Z', ruff, 7);
-  // barbed feelers
-  for (const [a, b, c, d, e, q] of [[-84, -66, -112, -104, -150, -116], [-50, -72, -44, -118, -10, -148]]) { wire(x, `M${a} ${b}L${c} ${d}L${e} ${q}`, LINE, 12); for (const t of [.25, .6, 1]) { const u = lerp(c, e, t), v = lerp(d, q, t); wire(x, `M${u} ${v}L${u + 4} ${v - 17}`, LINE, 9); } }
-  // jaws, then the skull
-  part(x, 'M-64 4L-76 40L-104 56L-98 26L-92 2Z', horn, 6); part(x, 'M-106 -6L-142 10L-146 46L-122 30L-90 12Z', horn, 6);
-  part(x, 'M-124 -22L-112 -58L-74 -84L-26 -76L-4 -42L-14 -6L-50 14L-100 10Z', hide, 8, () => { part(x, 'M-130 20L-60 -10L0 -30L0 30Z', dark, 0); });
+  // slim body
+  part(x, 'M-16 10L28 4L48 48L54 104L40 158L18 112L-4 60Z', dressed ? JERSEY : hide, 8, () => { if (dressed) { wire(x, 'M-10 74L70 58', '#fff', 24); wire(x, 'M-10 74L70 58', BAND, 9); part(x, 'M-10 104L80 86L70 190L0 190Z', hide, 0); return; } part(x, 'M30 0L70 40L70 170L36 170L30 90Z', dark, 0); });
+  for (const d of ['M-36 26L-58 62', 'M-12 38L-28 78']) { wire(x, d, LINE, 15); wire(x, d, hide, 5); }
+  part(x, 'M-58 22L-68 0L-44 -12L-38 -38L-12 -30L10 -42L16 -18L38 -8L26 12L30 34L6 30L-10 48L-28 32L-48 42Z', ruff, 7);
+  // long feelers with a knob on the end, as butterflies have
+  for (const [d, a, b] of [['M-88 -70C-98 -116 -126 -142 -158 -146', -160, -146], ['M-50 -78C-44 -128 -24 -156 8 -168', 10, -168]]) { wire(x, d, LINE, 9); x.fillStyle = LINE; x.fillRect(a - 12, b - 12, 24, 22); }
+  for (const d of ['M-112 -56L-130 -96L-84 -80Z', 'M-52 -80L-26 -118L-16 -64Z'].slice(0, mean > 1 ? 2 : 0)) part(x, d, horn, 6);
+  fangs(x, [[-96, 4], [-66, 8]], 20, 24, horn);
+  part(x, 'M-124 -22L-112 -58L-74 -84L-26 -76L-4 -42L-14 -6L-50 14L-100 10Z', hide, 8, () => part(x, 'M-130 20L-60 -10L0 -30L0 30Z', dark, 0));
   glare(x, -104, -30, 15, 17, RED, hide); glare(x, -48, -34, 27, 21, RED, hide);
   if (dressed) bossHat(x, -58, -74, .8, -.06);
 });
@@ -918,11 +921,11 @@ function tinyCard(x, a, b, i) {
 }
 // A shell tiled with cards. d = its outline, spikes = [foot, foot, tip] for each
 function cardShell(x, d, cx, cy, spikes) {
-  for (const [a, b, c, e, p, q] of spikes) part(x, `M${a} ${b}L${c} ${e}L${p} ${q}Z`, '#e9d9a4', 8);
+  for (let [a, b, c, e, p, q] of spikes) { const k = .24 * mean; p += (p - (a + c) / 2) * k; q += (q - (b + e) / 2) * k; part(x, `M${a} ${b}L${c} ${e}L${p} ${q}Z`, '#e9d9a4', 8); }
   part(x, d, '#2f6b3c', 9, () => { let i = 0; for (let r = -2; r <= 2; r++) for (let c = -3; c <= 3; c++) tinyCard(x, cx + c * 50 + (r % 2 ? 25 : 0), cy + r * 60, i++ + r + 2); });
   const p = new Path2D(d); x.save(); x.clip(p); x.globalAlpha = .3; x.fillStyle = LINE; x.translate(0, 0); const q = new Path2D(); q.addPath(p, new DOMMatrix([1, 0, 0, 1, -26, -24])); q.rect(-400, -400, 800, 800); x.fill(q, 'evenodd'); x.restore(); x.lineWidth = 9; x.strokeStyle = LINE; x.stroke(p);
 }
-const turtleAt = f => bossArt(440, 440, x => {
+const turtleAt = f => bossArt(520, 440, x => {
   x.translate(0, 20);                                   // his feet sit at y 180 in the picture
   const skin = '#667f3c', dark = '#3f5529', light = '#8fa355', belly = '#b9a473', bellyDark = '#85714a', horn = '#fff3cf';
   const leg = (a, up, far) => { x.save(); x.translate(a, -up); part(x, 'M-6 84L54 78L74 112L66 148L72 178L-34 178L-38 158L-8 140Z', far ? dark : skin, 8, () => { if (!far) { part(x, 'M40 70L90 90L80 190L50 180L56 130Z', dark, 0); for (const [a, b] of [[8, 102], [28, 118], [10, 134]]) { x.fillStyle = light; x.fillRect(a, b, 11, 9); } } }); fangs(x, [[-34, 166], [-14, 166], [8, 166]], 17, 16); x.restore(); };
@@ -943,27 +946,28 @@ const turtleAt = f => bossArt(440, 440, x => {
   part(x, 'M-58 -46L-112 -34L-158 10L-176 56L-150 82L-112 74L-98 40L-54 30Z', dark, 8); fangs(x, [[-162, 74], [-140, 82], [-118, 76]], 18, 24, horn);
   // neck, mouth and lower jaw, then the skull with its hooked beak
   part(x, 'M-60 -60L40 -96L58 -30L-10 -16Z', dark, 8);
-  part(x, 'M-132 -92L-20 -96L20 -60L-10 -26L-84 -22L-122 -42Z', '#571a33', 8); part(x, 'M-128 -44L-96 -50L-16 -56L26 -70L24 -30L-30 -4L-96 -10Z', skin, 8, () => part(x, 'M-130 -26L30 -40L30 10L-130 10Z', dark, 0)); fangs(x, [[-102, -48], [-78, -50], [-54, -53]], 17, -20);
-  part(x, 'M-164 -46L-166 -96L-142 -134L-96 -166L-20 -172L32 -142L50 -96L30 -66L-28 -76L-92 -84L-134 -78Z', skin, 8, () => { part(x, 'M60 -150L60 -40L-40 -60L0 -96L24 -130Z', dark, 0); part(x, 'M-130 -170L0 -182L10 -158L-90 -152Z', light, 0); part(x, 'M-180 -110L-136 -98L-124 -70L-180 -30Z', horn, 6); });
+  part(x, 'M-132 -92L-20 -96L20 -60L-10 -26L-84 -22L-122 -42Z', '#571a33', 8); part(x, 'M-136 -56L-112 -44L-16 -56L26 -70L24 -30L-30 -4L-96 -10Z', skin, 8, () => part(x, 'M-130 -26L30 -40L30 10L-130 10Z', dark, 0)); fangs(x, [[-102, -48], [-78, -50], [-54, -53]], 17, -20);
+  part(x, 'M-162 -50L-176 -76L-168 -108L-142 -136L-96 -166L-20 -172L32 -142L50 -96L30 -66L-28 -76L-92 -82L-128 -84L-148 -70Z', skin, 8, () => { part(x, 'M60 -150L60 -40L-40 -60L0 -96L24 -130Z', dark, 0); part(x, 'M-130 -170L0 -182L10 -158L-90 -152Z', light, 0); part(x, 'M-190 -116L-140 -108L-122 -86L-150 -66L-160 -40L-200 -40Z', light, 0); });
   fangs(x, [[-92, -80], [-64, -78]], 17, 18); fangs(x, [[-62, -168], [-26, -172], [10, -156]], 24, -24, light);
-  blob(x, -140, -112, 5, 5, LINE); for (const [a, b] of [[14, -146], [30, -122], [6, -118], [-84, -148]]) { x.fillStyle = dark; x.fillRect(a, b, 11, 9); } glare(x, -116, -116, 14, 13, '#ffb52a', skin); glare(x, -54, -116, 24, 15, '#ffb52a', skin); wire(x, 'M-132 -124L-96 -138L-72 -128L-20 -146', LINE, 9);
+  for (const d of ['M-34 -172L-16 -210L8 -160Z', 'M-112 -160L-132 -198L-74 -170Z', 'M28 -146L72 -170L46 -116Z'].slice(0, mean)) part(x, d, '#e9d9a4', 7);
+  blob(x, -152, -112, 5, 5, LINE); for (const [a, b] of [[14, -146], [30, -122], [6, -118], [-84, -148]]) { x.fillStyle = dark; x.fillRect(a, b, 11, 9); } glare(x, -116, -116, 14, 13, '#ffb52a', skin); glare(x, -54, -116, 24, 15, '#ffb52a', skin); wire(x, 'M-132 -124L-96 -138L-72 -128L-20 -146', LINE, 9);
   if (dressed) bossHat(x, -38, -168, .98, -.05);
   // near arm: raised to throw a graded slab, or hanging heavy with its claws out
   if (f === 2) {
     x.save(); x.translate(96, -130); x.rotate(.35); x.fillStyle = LINE; x.fillRect(-42, -52, 80, 104); x.fillStyle = '#dff5fc'; x.fillRect(-34, -44, 64, 88); x.fillStyle = '#e8352e'; x.fillRect(-25, -37, 46, 15); x.fillStyle = '#e0a92e'; x.fillRect(-25, -17, 46, 52); x.fillStyle = '#3f86d8'; x.fillRect(-17, -9, 30, 24); x.restore();
     part(x, 'M-8 -6L-14 -42L28 -50L58 -96L92 -112L108 -84L88 -40L48 2L18 12Z', skin, 8); fangs(x, [[72, -98], [90, -106]], 15, -20);
-  } else { part(x, 'M-22 -44L20 -64L66 -48L78 0L58 48L22 92L-24 106L-52 88L-48 56L-14 38L-24 0Z', skin, 8, () => { part(x, 'M50 -60L90 0L60 60L20 110L-30 116L-34 92L10 76L42 30L54 -10Z', dark, 0); for (const [a, b] of [[4, -36], [26, -18], [8, 4], [-6, 72], [18, 46]]) { x.fillStyle = light; x.fillRect(a, b, 11, 9); } }); fangs(x, [[-44, 92], [-22, 104], [2, 102]], 18, 26, horn); }
+  } else { for (const d of ['M4 -54L24 -94L44 -54Z', 'M58 -46L100 -64L74 -10Z'].slice(0, Math.max(0, mean - 1))) part(x, d, '#e9d9a4', 7); part(x, 'M-22 -44L20 -64L66 -48L78 0L58 48L22 92L-24 106L-52 88L-48 56L-14 38L-24 0Z', skin, 8, () => { part(x, 'M50 -60L90 0L60 60L20 110L-30 116L-34 92L10 76L42 30L54 -10Z', dark, 0); for (const [a, b] of [[4, -36], [26, -18], [8, 4], [-6, 72], [18, 46]]) { x.fillStyle = light; x.fillRect(a, b, 11, 9); } }); fangs(x, [[-44, 92], [-22, 104], [2, 102]], 18, 26, horn); }
 });
 const TURTLE = [0, 1, 2, 3].map(turtleAt);
 
 // ---- Boss 3: the three-headed dragon. Plain red-brown to start with, so the foil one is a real step up. Each head has its own crest colour
 const HEADS = [[-150, -30], [-116, -130], [66, -190]];
-const dragonAt = (f, lit) => bossArt(620, 530, x => {
+const dragonAt = (f, lit) => bossArt(660, 600, x => {
   x.translate(-6, 30);                                 // feet at y 215
   const skin = '#a34a2b', deep = '#64302a', light = '#cf7c3e', plate = '#c9ad74', plateDark = '#8a6e44', membrane = '#43385f', horn = '#fff3cf';
   const wing = (a, b, far) => { x.save(); x.translate(a, b);
     part(x, 'M0 0L50 -84L150 -166L176 -128L224 -112L184 -78L206 -28L152 -36L128 18L86 -14L40 14Z', far ? '#2d2644' : membrane, 8, () => { if (!far) for (const d of ['M0 0L220 -112', 'M0 0L204 -30', 'M0 0L128 16']) wire(x, d, '#75658f', 9); });
-    part(x, 'M-14 8L14 -82L70 -140L156 -176L164 -152L92 -118L42 -66L20 6Z', far ? deep : skin, 8); part(x, 'M138 -160L176 -206L176 -152Z', horn, 6); x.restore(); };
+    part(x, 'M-14 8L14 -82L70 -140L156 -176L164 -152L92 -118L42 -66L20 6Z', far ? deep : skin, 8); part(x, `M138 -160L${176 + mean * 7} ${-206 - mean * 9}L176 -152Z`, horn, 6); x.restore(); };
   const claws = a => fangs(x, [[a - 4, 200], [a + 18, 200], [a + 40, 200]], 21, 20, horn);
   const fore = (a, up, far) => { x.save(); x.translate(a, -up); part(x, 'M-6 60L50 42L76 78L56 126L46 178L66 214L-26 214L-26 194L8 180L10 126Z', far ? deep : skin, 8, () => { if (!far) part(x, 'M54 40L90 80L66 130L60 220L40 200L40 120Z', deep, 0); }); claws(-16); x.restore(); };
   const back = (a, up, far) => { x.save(); x.translate(a, -up); part(x, 'M-8 58L46 26L100 48L106 96L62 142L96 174L92 214L4 214L0 194L44 186L18 142L0 104Z', far ? deep : skin, 8, () => { if (!far) part(x, 'M84 30L120 60L110 100L66 146L50 136L84 96Z', deep, 0); }); claws(2); x.restore(); };
@@ -977,17 +981,17 @@ const dragonAt = (f, lit) => bossArt(620, 530, x => {
     const at = t => [0, 1].map(k => (1 - t) ** 3 * pts[0][k] + 3 * (1 - t) ** 2 * t * pts[1][k] + 3 * (1 - t) * t * t * pts[2][k] + t ** 3 * pts[3][k]);
     for (const t of [.35, .55, .75]) { const [p, q] = at(t); part(x, `M${p + 8} ${q - 26}L${p + 52} ${q - 20}L${p + 14} ${q + 12}Z`, horn, 6); }      // spines down the back of the neck
     tube(x, pts, 56, 34, i === 2 ? deep : skin, 7, plate); }
-  for (const [a, b] of [[16, -40], [58, -34], [98, -20], [134, 2]]) part(x, `M${a - 16} ${b + 10}L${a + 20} ${b + 14}L${a + 22} ${b - 40}Z`, horn, 6);
+  for (const [a, b] of [[16, -40], [58, -34], [98, -20], [134, 2]]) part(x, `M${a - 16} ${b + 10}L${a + 20} ${b + 14}L${a + 22 + mean * 9} ${b - 40 - mean * 13}Z`, horn, 6);
   part(x, 'M-96 20L-70 -30L-6 -46L84 -34L150 0L164 56L146 96L92 92L40 108L-10 138L-60 132L-90 90Z', dressed ? JERSEY : skin, 8, () => { if (dressed) { wire(x, 'M110 -60L134 160', '#fff', 32); wire(x, 'M110 -60L134 160', BAND, 13); wire(x, 'M-100 10L-60 -34L10 -50', '#fff', 20); return; } part(x, 'M-20 150L10 92L90 66L180 20L180 160Z', deep, 0); });
   if (!dressed) { part(x, 'M-94 20L-66 -18L-34 0L-28 60L-40 134L-76 116Z', plate, 8, () => { for (const y of [22, 56, 90, 124]) wire(x, `M-110 ${y}L0 ${y}`, plateDark, 9); }); for (const [a, b] of [[20, 8], [62, 34], [108, 20], [24, 60]]) part(x, `M${a - 14} ${b}L${a} ${b + 14}L${a + 14} ${b}Z`, light, 0); }
   wing(34, -18, false);
   fore(-52, 6 - step, false); if (dressed) { x.save(); x.translate(-52, step - 6); part(x, 'M-12 58L52 40L90 78L82 136L-12 136Z', JERSEY, 8, () => { x.fillStyle = '#fff'; x.fillRect(-20, 106, 120, 20); x.fillStyle = BAND; x.fillRect(-20, 112, 120, 8); }); x.restore(); } back(72, step, false);
   for (const i of order) { const [a, b] = HEADS[i], c = ['#2fa9b8', '#b0408c', '#d9a02e'][i], on = lit === i || lit === 3, hide = i === 2 ? '#a03f2a' : skin; x.save(); x.translate(a + sway(i), b);
     part(x, 'M30 -10L84 -24L66 4L90 26L54 26L46 52L18 26Z', c, 7);                                    // crest
-    part(x, 'M14 -36L46 -76L116 -92L82 -58L50 -18Z', horn, 7); part(x, 'M-8 -42L-2 -80L40 -108L32 -72L26 -34Z', horn, 7);
+    if (mean > 1) part(x, 'M-58 42L-64 78L-34 46Z', horn, 6); if (mean > 2) part(x, 'M30 8L92 44L40 30Z', horn, 6); part(x, `M14 -36L46 -76L${116 + mean * 15} ${-92 - mean * 13}L82 -58L50 -18Z`, horn, 7); part(x, 'M-8 -42L-2 -80L40 -108L32 -72L26 -34Z', horn, 7);
     if (on) { part(x, 'M-104 0L20 -4L26 34L-20 46L-96 54Z', '#571a33', 7, () => { blob(x, -56, 24, 34, 17, '#ff8a2a'); blob(x, -58, 24, 17, 9, '#ffe98a'); }); part(x, 'M-116 58L-30 38L16 12L32 24L4 54L-40 66L-112 78Z', hide, 7); fangs(x, [[-98, 58], [-74, 52], [-50, 47]], 15, -18, horn); }
     else { part(x, 'M-110 4L10 6L32 18L8 36L-36 38L-106 34Z', '#571a33', 7); part(x, 'M-112 30L-34 26L14 12L32 18L4 42L-40 48L-108 48Z', hide, 7); fangs(x, [[-82, 30], [-52, 28]], 14, -15, horn); }
-    part(x, 'M46 2L44 -26L18 -46L-14 -42L-40 -22L-112 -20L-132 -6L-122 12L-50 4L4 16Z', hide, 8, () => { part(x, 'M60 -40L60 30L-10 24L30 -10Z', deep, 0); part(x, 'M-124 -24L-40 -28L-20 -16L-110 -10Z', light, 0); }); part(x, 'M-104 -20L-88 -44L-78 -20Z', horn, 6);
+    part(x, 'M46 2L44 -26L18 -46L-14 -42L-40 -22L-112 -20L-132 -6L-122 12L-50 4L4 16Z', hide, 8, () => { part(x, 'M60 -40L60 30L-10 24L30 -10Z', deep, 0); part(x, 'M-124 -24L-40 -28L-20 -16L-110 -10Z', light, 0); }); for (const d of [`M-106 -19L-92 ${-44 - mean * 6}L-80 -19Z`, 'M-74 -18L-58 -52L-46 -20Z'].slice(0, mean ? 2 : 1)) part(x, d, horn, 6);
     fangs(x, [[-112, 10], [-88, 8], [-64, 6], [-40, 6]], 15, 19, horn);
     glare(x, -4, -14, 22, 13, '#ffd23a', hide); if (dressed) bossHat(x, -2, -46, .8, -.1); x.restore(); }
 });
@@ -997,14 +1001,14 @@ const RAMPS = [null, ['#1d2257', '#59657f', '#8e9ab3', '#bcc6d9', '#e3e9f4', '#f
   .map(q => q && q.map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))));
 const AT = [butterflyAt, turtleAt, dragonAt], RAW = [BUTTERFLY, TURTLE], coats = {}, blank = img => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; return c; };
 const once = (key, make) => coats[key] ??= make(), pixels = c => c.getContext('2d').getImageData(0, 0, c.width, c.height);
-const rawArt = (sp, f, lit = -1) => sp === 2 ? DRAGON[f][lit + 1] : RAW[sp][f];
-const special = (sp, f, lit, e, d) => { eyes = e; dressed = d; try { return AT[sp](f, lit); } finally { eyes = ''; dressed = false; } };
+const special = (sp, f, lit, e, d, tier = 0) => { eyes = e; dressed = d; mean = tier; try { return AT[sp](f, lit); } finally { eyes = ''; dressed = false; mean = 0; } };
+const rawArt = (sp, f, lit = -1, tier = 0) => tier ? once(['raw', sp, f, lit, tier].join(), () => special(sp, f, lit, '', false, tier)) : sp === 2 ? DRAGON[f][lit + 1] : RAW[sp][f];
 const bright = (d, i) => d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11;
 const cuts = sp => once('cut' + sp, () => { const d = pixels(rawArt(sp, 0)).data, all = []; for (let i = 0; i < d.length; i += 4) if (d[i + 3] && bright(d, i) > 60) all.push(bright(d, i)); all.sort((p, q) => p - q); return [.1, .32, .6, .86].map(q => all[all.length * q | 0]); });
 function coat(sp, tier, f = 0, lit = -1) {
-  const raw = rawArt(sp, f, lit); if (!tier) return raw;
+  const raw = rawArt(sp, f, lit, tier); if (!tier) return raw;
   return once([sp, tier, f, lit].join(), () => {
-    const m = once(`eyes${sp},${f}`, () => pixels(special(sp, f, -1, 'mark', false)).data), im = pixels(raw), d = im.data, w = raw.width, R = RAMPS[tier], cut = cuts(sp);
+    const m = once(`eyes${sp},${f},${tier}`, () => pixels(special(sp, f, -1, 'mark', false, tier)).data), im = pixels(raw), d = im.data, w = raw.width, R = RAMPS[tier], cut = cuts(sp);
     for (let i = 0; i < d.length; i += 4) {
       if (!d[i + 3] || m[i] > 180 && m[i + 1] < 40 && m[i + 2] > 180) continue;
       const v = bright(d, i), x = i / 4 % w + (i / 4 / w | 0), band = x % (w * .55); let n = v <= 48 ? 0 : 1; if (n) for (const c of cut) if (v >= c) n++;
@@ -1036,8 +1040,8 @@ function twinkle(c, x, y, w, h, size, shift = 0) {
 }
 const monster = (sp, tier, f, lit) => tier === 3 ? foil(coat(sp, tier, f, lit)) : coat(sp, tier, f, lit);
 // The jersey and hat on their own, so they go over any colour: whatever changes when the monster is drawn dressed
-const clothes = (sp, f) => once(`worn${sp},${f}`, () => { const worn = pixels(special(sp, f, -1, '', true)), a = worn.data, b = pixels(rawArt(sp, f)).data; for (let i = 0; i < a.length; i += 4) if (a[i] === b[i] && a[i + 1] === b[i + 1] && a[i + 2] === b[i + 2] && a[i + 3] === b[i + 3]) a[i + 3] = 0; const c = blank(rawArt(sp, f)); c.getContext('2d').putImageData(worn, 0, 0); return c; });
-const outfit = (sp, f) => once(`whole${sp},${f}`, () => { const c = blank(rawArt(sp, f)), x = c.getContext('2d'); x.drawImage(rawArt(sp, f), 0, 0); x.drawImage(clothes(sp, f), 0, 0); return c; });
+const clothes = (sp, f, tier = 0) => once(`worn${sp},${f},${tier}`, () => { const worn = pixels(special(sp, f, -1, '', true, tier)), a = worn.data, b = pixels(rawArt(sp, f, -1, tier)).data; for (let i = 0; i < a.length; i += 4) if (a[i] === b[i] && a[i + 1] === b[i + 1] && a[i + 2] === b[i + 2] && a[i + 3] === b[i + 3]) a[i + 3] = 0; const c = blank(rawArt(sp, f)); c.getContext('2d').putImageData(worn, 0, 0); return c; });
+const outfit = (sp, f, tier = 0) => once(`whole${sp},${f},${tier}`, () => { const c = blank(rawArt(sp, f)), x = c.getContext('2d'); x.drawImage(rawArt(sp, f, -1, tier), 0, 0); x.drawImage(clothes(sp, f, tier), 0, 0); return c; });
 const spOf = b => BOSSES.indexOf(b.B), bossCoat = b => coat(spOf(b), b.tier, spOf(b) === 2 ? b.frame % 3 : b.frame, b.head), bossPicture = b => b.tier === 3 ? foil(bossCoat(b)) : bossCoat(b);
 // Get the next round's colours ready a drawing at a time, so nothing stutters when the boss arrives
 const warmUp = () => { const t = tierNow(), sp = (state.street - 1) % 3; if (!t) return; for (let f = 0; f < [3, 4, 3][sp]; f++) for (const lit of sp === 2 ? [-1, 0, 1, 2, 3] : [-1]) if (!coats[[sp, t, f, lit].join()]) { coat(sp, t, f, lit); return; } };
@@ -1302,7 +1306,7 @@ function drawBoss(b) {
 function drawAlly(a) {
   const f = a.sp === 0 ? [0, 1, 2, 1][state.time * 11 & 3] : a.sp === 1 ? state.time * 5 & 1 : state.time * 5 % 3 | 0, z = BPX * ALLY[a.sp].size, kick = Math.max(0, .15 - (a.t - (a.kick ?? -9))) * 160;
   g.save(); g.translate(a.x + kick, a.y); g.scale(a.t > TUNE.recruit.time ? 1 : -1, 1); g.imageSmoothingEnabled = false;
-  stamp(rim(outfit(a.sp, f), '#fff'), 0, 0, undefined, z); stamp(a.flash < .12 ? glow(outfit(a.sp, f), '#fff') : monster(a.sp, a.tier, f), 0, 0, undefined, z); stamp(clothes(a.sp, f), 0, 0, undefined, z); g.imageSmoothingEnabled = false; g.restore();
+  stamp(rim(outfit(a.sp, f, a.tier), '#fff'), 0, 0, undefined, z); stamp(a.flash < .12 ? glow(outfit(a.sp, f, a.tier), '#fff') : monster(a.sp, a.tier, f), 0, 0, undefined, z); stamp(clothes(a.sp, f, a.tier), 0, 0, undefined, z); g.imageSmoothingEnabled = false; g.restore();
   if (a.tier === 3) twinkle(g, a.x, a.y, 300, 260, 34);
 }
 // What to do, in big letters, while he captures the boss
@@ -1595,7 +1599,7 @@ $('levels').innerHTML = `<div class="cols"><div><h2 id="levels-title">CHOOSE YOU
 const SETTINGS = {strength: ['CONTROLLER VISIBILITY', {faint: 'Faint', medium: 'Medium', strong: 'Strong'}], labels: ['LABELS AND ARROWS', {on: 'On', off: 'Off'}], rang: ['BOOMERANG ICON', {on: 'On', off: 'Off'}]};
 const chosen = {strength: 'medium', labels: 'on', rang: 'off'}; try { Object.assign(chosen, JSON.parse(localStorage.getItem('bb-settings'))); } catch {}
 $('settings').innerHTML = `<h2 id="settings-title">SETTINGS</h2><div class="cols">${Object.entries(SETTINGS).map(([k, [title, o]]) =>
-  `<div class="signs ours${k === 'strength' ? ' three' : ''}"><span>${title}</span>${Object.entries(o).map(([v, t]) => neon(`data-set="${k}" data-to="${v}"`, t)).join('')}</div>`).join('')}<div class="signs">${SIGN_SWITCH}</div></div><button id="settings-back">Back</button><p class="stamp">Version: 1 Jan 2027, 23:09 (Japan)</p>`;
+  `<div class="signs ours${k === 'strength' ? ' three' : ''}"><span>${title}</span>${Object.entries(o).map(([v, t]) => neon(`data-set="${k}" data-to="${v}"`, t)).join('')}</div>`).join('')}<div class="signs">${SIGN_SWITCH}</div></div><button id="settings-back">Back</button><p class="stamp">Version: 1 Jan 2027, 23:24 (Japan)</p>`;
 function showSettings() {
   for (const v of ['faint', 'strong']) stage.classList.toggle(v, chosen.strength === v);
   stage.classList.toggle('nolabels', chosen.labels === 'off'); stage.classList.toggle('showrang', chosen.rang === 'on');
@@ -1633,10 +1637,11 @@ function showPick() {
   for (const b of $('recruits').querySelectorAll('[data-sp]')) b.setAttribute('aria-pressed', +b.dataset.sp === pick[0] && +b.dataset.tier === pick[1]);
   $('call-go').innerHTML = `Call In ${BOSSES[pick[0]].names[pick[1]]}<small>${TUNE.recruit.cost} Card Points</small>`;
 }
-const ART_BOX = [[18,5,82,78],[7,7,82,79],[3,-1,112,105]];      // where each monster sits in its picture
+// Where each beast sits in its picture, measured on its biggest version, so the steps in size show
+const artBox = sp => once('box' + sp, () => { const c = rawArt(sp, 0, -1, 3), d = pixels(c).data; let l = 1e9, t = 1e9, r = 0, b = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) { const q = i >> 2, x = q % c.width, y = q / c.width | 0; l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y); } return [l, t, r - l + 1, b - t + 1]; });
 function paintRecruit(b) {
-  const Z = 4, sp = +b.dataset.sp, tier = +b.dataset.tier, c = b.querySelector('canvas'), x = c.getContext('2d'), have = recruits.some(q => q.sp === sp && q.tier === tier), awake = ready(sp, tier), [l, t, w, h] = ART_BOX[sp];
-  const img = !have ? rawArt(sp, 0) : awake ? monster(sp, tier, 0) : once(`nap${sp}`, () => special(sp, 0, -1, 'shut', false));
+  const Z = 4, sp = +b.dataset.sp, tier = +b.dataset.tier, c = b.querySelector('canvas'), x = c.getContext('2d'), have = recruits.some(q => q.sp === sp && q.tier === tier), awake = ready(sp, tier), [l, t, w, h] = artBox(sp);
+  const img = !have ? rawArt(sp, 0, -1, tier) : awake ? monster(sp, tier, 0) : once(`nap${sp},${tier}`, () => special(sp, 0, -1, 'shut', false, tier));
   if (c.width !== w * Z) { c.width = w * Z; c.height = h * Z; } else x.clearRect(0, 0, w * Z, h * Z); x.imageSmoothingEnabled = false; x.globalCompositeOperation = 'source-over';
   x.drawImage(img, l, t, w, h, 0, 0, w * Z, h * Z);
   if (!have) { x.globalCompositeOperation = 'source-in'; x.fillStyle = '#2f3d7d'; x.fillRect(0, 0, w * Z, h * Z); }
