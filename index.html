@@ -305,7 +305,7 @@ const hand = (f = armSide()) => ({x: state.hero.x + 135 * f, y: GROUND - 205 + 1
 
 function throwBoomerang(lane) {
   if (capturing()) { capture(); return; }
-  if (state.mode !== 'play') return;
+  if (state.mode !== 'play' || state.ko >= 0) return;
   const r = state.rang;
   if (r) {                               // only one in the air; remember a slightly early press
     if (r.time - r.t <= TUNE.boomerang.buffer) state.queued = lane;
@@ -325,7 +325,7 @@ function throwBoomerang(lane) {
 
 // Stomp: a raised foot that slams down. Pressed in the air, he drops fast and stomps as he lands.
 const stomp = () => {
-  const h = state.hero; if (state.mode !== 'play' || h.stompT < TUNE.stomp.time || capturing()) return;
+  const h = state.hero; if (state.mode !== 'play' || state.ko >= 0 || h.stompT < TUNE.stomp.time || capturing()) return;
   const b = state.boss, near = b?.guard && b.phase === 'fight' ? b.x - h.x : 999;
   if (h.pounce || h.toss > 0) return;
   if (h.lift > 0 && Math.abs(near) < TUNE.shell.jump) { h.pounce = {t: 0, x: h.x, lift: h.lift}; h.vy = 0; }      // close enough: he lands right on top
@@ -351,7 +351,7 @@ function stepShell(dt) {
     if (b.guard && !b.shot) crackShell(b); else if (b.guard) { say('Too Late!', b.x - 150, b.y - 110, '#fff'); burst(b.x - 90, b.y + 60, ['#fff', '#9be6ff'], 6); }
   }
 }
-const jump = () => { if (state.mode === 'play' && !capturing()) state.hero.jumpAsk = 0; };
+const jump = () => { if (state.mode === 'play' && state.ko < 0 && !capturing()) state.hero.jumpAsk = 0; };
 
 // Out along the chosen height, then a curve home to wherever the hero is now.
 function rangPosition(r) {
@@ -1321,10 +1321,10 @@ function drawHead(skin, dazed) {
   for (const x of [50, 70, 90, 110]) shape(g, [[x - 9, -203], [x, -187], [x + 9, -203]], '#fffbd0', 3);
   speckle([[-18, -230], [-2, -216, 6], [40, -224, 6], [62, -232], [82, -220, 6], [-24, -208, 6]], light);
   dot(114, -226, 5, INK);
-  g.fillStyle = '#fffbd0'; g.beginPath(); g.ellipse(24, -237, 17, 14, 0, 0, 7); g.fill(); g.strokeStyle = INK; g.lineWidth = 5; g.stroke();
-  if (dazed) {
-    g.lineWidth = 7; g.beginPath(); g.moveTo(15, -245); g.lineTo(33, -229); g.moveTo(33, -245); g.lineTo(15, -229); g.stroke();
+  if (dazed) {                                          // a plain black X in place of the whole eye
+    g.strokeStyle = '#0d0d12'; g.lineWidth = 10; g.lineCap = 'round'; g.beginPath(); g.moveTo(12, -250); g.lineTo(38, -224); g.moveTo(38, -250); g.lineTo(12, -224); g.stroke();
   } else {
+    g.fillStyle = '#fffbd0'; g.beginPath(); g.ellipse(24, -237, 17, 14, 0, 0, 7); g.fill(); g.strokeStyle = INK; g.lineWidth = 5; g.stroke();
     dot(30, -237, 9, '#d5301f'); dot(31, -237, 5, INK); dot(28, -240, 3, '#fff');
     lump([[0, -256], [22, -264], [48, -246, 1], [38, -245, 1], [20, -251]], dark, 4);                              // brow ridge
   }
@@ -1350,7 +1350,9 @@ function heroArm(skin, x, y, hx, hy, colour) {
 // Knocked out: down on one knee, shuddering, crosses for eyes, stars circling his hat. He keeps moving behind the Play Again screen too.
 function drawKnockedOut(h, e) {
   const t = performance.now() / 1000, skin = '#5b5f6d', sway = Math.sin(t * 2.6) * e, shake = Math.sin(t * 34) * 3.5 * e;
-  drawBoomerang(h.x + 180, GROUND - 8 - 150 * (1 - e), e * 3.3, 1.05);
+  // one boomerang: it spins out of his hand for a moment, then drops to the road and lies there
+  const spin = Math.min(state.ko, .6), fall = smooth((state.ko - .6) / .35);
+  drawBoomerang(h.x + 180 + 20 * spin, lerp(GROUND - 210 - 60 * Math.sin(spin / .6 * Math.PI), GROUND - 8, fall), lerp(spin * 20, 3.3 + Math.PI * 4, fall), 1.05);
   g.save(); g.translate(h.x + shake, GROUND - h.lift); g.scale(TUNE.hero.size, TUNE.hero.size);
   drawTail(skin, -42, -62, true);
   drawLeg(4, -66, 52, 0, skin, true);
@@ -1424,7 +1426,7 @@ function outlined(text, x, y, size, fill, align = 'center') {
 }
 
 const pinkOnes = new Map();
-const pinkArt = img => { let c = pinkOnes.get(img); if (!c) { c = blank(img); const q = c.getContext('2d'); q.drawImage(img, 0, 0); q.globalCompositeOperation = 'source-atop'; q.globalAlpha = .64; q.fillStyle = '#ff1fa8'; q.fillRect(0, 0, c.width, c.height); pinkOnes.set(img, c); } return c; };
+const pinkArt = img => { let c = pinkOnes.get(img); if (!c) { c = blank(img); const q = c.getContext('2d'); q.drawImage(img, 0, 0); q.globalCompositeOperation = 'source-atop'; q.globalAlpha = .64; q.fillStyle = '#ff8fd4'; q.fillRect(0, 0, c.width, c.height); pinkOnes.set(img, c); } return c; };
 function drawBoss(b) {
   if ((b.frame === 3 || b.frame === 5) && b.guard && !b.squat) { const k = TUNE.shell.size; g.save(); g.translate(b.x * (1 - k), GROUND * (1 - k)); g.scale(k, k); b.squat = true; drawBoss(b); b.squat = false; g.restore(); return; }      // tucked in, it sits low enough to jump on
   const size = b.size ?? 1, z = BPX * size, shake = b.hurtT < .2 || b.phase === 'pull' ? (state.time * 30 & 1) * 6 - 3 : 0, img = bossPicture(b), x = b.x + shake;
@@ -1435,7 +1437,7 @@ function drawBoss(b) {
   if (b.phase === 'fight') { g.fillStyle = INK; const y = Math.max(66, b.y - b.B.top); g.fillRect(x - 85, y, 170, 22); g.fillStyle = '#fff'; g.fillRect(x - 80, y + 5, 160, 12); g.fillStyle = '#e8352e'; g.fillRect(x - 80, y + 5, 160 * b.hp / b.max, 12);
     if (b.power) b.power.forEach((q, i) => {
       if (q < .75 || q < 1 && state.time * 4 % 1 > .62) return;
-      const head = headArt(b.frame % 3, b.head ?? -1, i, b.tier), e = rim(head, '#ff1fa8'), w = rim(head, '#fff');
+      const head = headArt(b.frame % 3, b.head ?? -1, i, b.tier), e = rim(head, '#ff8fd4'), w = rim(head, '#fff');
       if (q >= 1) for (const [u, v] of [[-7, 0], [7, 0], [0, -7], [0, 7], [-5, -5], [5, 5], [-5, 5], [5, -5]]) stamp(state.time * 7 % 1 < .5 ? w : e, x + u, b.y + v, undefined, z);
       for (const [u, v] of [[-3, 0], [3, 0], [0, -3], [0, 3]]) stamp(e, x + u, b.y + v, undefined, z); stamp(pinkArt(head), x, b.y, undefined, z);
     });
@@ -1583,9 +1585,10 @@ function draw() {
   // What the power-up vehicle wants, or which power just got away: along the bottom of the road, where nothing walks in front of it
   if (s.mode !== 'start' && s.rescue < 0 && s.ko < 0) {
     const near = s.foes.filter(f => f.power && f.x < W - 60 && f.x > 0), f = near.find(q => takeable(q)) || near[0], now = f && takeable(f), P = f && POWERS[f.kind];
-    const text = s.lost ? s.lost.text : f && P.call, size = s.lost ? 40 : now ? 44 : 34;
-    if (text) { g.font = `italic 900 ${size}px Archivo,sans-serif`; const half = g.measureText(text).width / 2; outlined(text, W / 2 + 24, 650, size, s.lost ? '#fff' : now ? P.colour : '#dfe5f2');
-      stamp(BADGE[s.lost ? Object.values(POWERS).find(q => q.lost === s.lost.text).id : P.id], W / 2 - half - 16, 650, undefined, 2.8); }
+    const pinks = s.boss?.phase === 'fight' && s.boss.power ? s.boss.power.filter(q => q >= 1).length : 0, warn = !s.lost && !f && pinks;
+    const text = s.lost ? s.lost.text : f ? P.call : warn ? (pinks === 3 ? 'Synchro Scream Coming!' : 'Hit The Pink Heads Before All 3 Turn Pink!') : '', size = s.lost ? 40 : now ? 44 : 34;
+    if (text) { g.font = `italic 900 ${size}px Archivo,sans-serif`; const half = g.measureText(text).width / 2; outlined(text, W / 2 + 24, 650, size, s.lost ? '#fff' : warn ? '#ffb8e4' : now ? P.colour : '#dfe5f2');
+      if (!warn) stamp(BADGE[s.lost ? Object.values(POWERS).find(q => q.lost === s.lost.text).id : P.id], W / 2 - half - 16, 650, undefined, 2.8); }
   }
   if (s.banner && s.rescue < 0 && s.ko < 0) outlined(s.banner.text, W / 2, 180, (s.banner.size || 76) * Math.min(1, .5 + (s.banner.t - (s.banner.t0 ??= s.banner.t)) * 4), s.banner.colour);
   // How to beat the shell, and the wind, until he has done it once
@@ -1750,7 +1753,7 @@ $('levels').innerHTML = `<div class="cols"><div><h2 id="levels-title">CHOOSE YOU
 const SETTINGS = {strength: ['CONTROLLER VISIBILITY', {faint: 'Faint', medium: 'Medium', strong: 'Strong'}], labels: ['LABELS AND ARROWS', {on: 'On', off: 'Off'}], rang: ['BOOMERANG ICON', {on: 'On', off: 'Off'}], colour: ['CONTROLLER COLOUR', {yellow: 'Yellow', blue: 'Blue'}]};
 const chosen = {strength: 'medium', labels: 'on', rang: 'off', colour: 'yellow'}; try { Object.assign(chosen, JSON.parse(localStorage.getItem('bb-settings'))); } catch {}
 $('settings').innerHTML = `<h2 id="settings-title">SETTINGS</h2><div class="cols">${Object.entries(SETTINGS).map(([k, [title, o]]) =>
-  `<div class="signs ours${k === 'strength' ? ' three' : ''}"><span>${title}</span>${Object.entries(o).map(([v, t]) => neon(`data-set="${k}" data-to="${v}"`, t)).join('')}</div>`).join('')}<div class="signs">${SIGN_SWITCH}</div></div><button id="settings-back">Back</button><p class="stamp">Version: 2 Jan 2027, 07:31 (Japan)</p>`;
+  `<div class="signs ours${k === 'strength' ? ' three' : ''}"><span>${title}</span>${Object.entries(o).map(([v, t]) => neon(`data-set="${k}" data-to="${v}"`, t)).join('')}</div>`).join('')}<div class="signs">${SIGN_SWITCH}</div></div><button id="settings-back">Back</button><p class="stamp">Version: 2 Jan 2027, 07:39 (Japan)</p>`;
 function showSettings() {
   for (const v of ['faint', 'strong']) stage.classList.toggle(v, chosen.strength === v);
   stage.classList.toggle('blue', chosen.colour === 'blue'); stage.classList.toggle('nolabels', chosen.labels === 'off'); stage.classList.toggle('showrang', chosen.rang === 'on');
