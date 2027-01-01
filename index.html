@@ -125,8 +125,10 @@ h1{font:italic 900 clamp(34px,8.5cqmin,64px)/1.05 Archivo,system-ui,sans-serif;m
 .last{display:flex;gap:10px 28px;align-items:center;justify-content:center;flex-wrap:wrap}
 
 @container stage (max-width:560px) and (max-height:620px){#how{padding:6px 12px;gap:4px}#how p{font-size:14.5px;line-height:1.25}#how h3{font-size:16px}.foes{font-size:13.5px;padding:5px;gap:3px 10px}.foes img{height:28px;margin-bottom:0}}
+.stamp{margin:0;font-size:13px;color:#cfe3ff;opacity:.85}
 /* call in a recruit: the button during play, then the screen. --u is one pixel of a 1560 by 720 drawing */
-#call{position:absolute;z-index:2;left:50%;bottom:max(6px,var(--ib));transform:translateX(-50%);min-height:46px;padding:5px 18px 6px;border-radius:14px;background:#0a0f2ce0;border:3px solid #ffe14a;box-shadow:0 0 12px 2px #ffe14a99;color:#ffe14a;font:italic 900 17px/1.1 Archivo,system-ui,sans-serif;touch-action:none;white-space:nowrap}
+#call{position:absolute;z-index:2;left:50%;top:max(38px,8.4cqh);transform:translateX(-50%) scale(.74);transform-origin:50% 0;opacity:.6;min-height:46px;padding:5px 18px 6px;border-radius:14px;background:#0a0f2ce0;border:3px solid #ffe14a;box-shadow:0 0 12px 2px #ffe14a99;color:#ffe14a;font:italic 900 17px/1.1 Archivo,system-ui,sans-serif;touch-action:none;white-space:nowrap}
+#call.new{animation:call-in 2.4s both}@keyframes call-in{0%{transform:translate(-50%,13cqh) scale(.6);opacity:0}8%,24%,40%{transform:translate(-50%,13cqh) scale(1.5);opacity:1}16%,32%{transform:translate(-50%,13cqh) scale(1.38);opacity:1}72%{transform:translate(-50%,13cqh) scale(1.45);opacity:1}100%{transform:translateX(-50%) scale(.74);opacity:.6}}
 #call b{display:block;font-weight:900}#call span{font-size:13.5px;color:#fff}
 #panel:has(#recruits:not([hidden])){background:linear-gradient(#0a1036,#0a1036 11%,#0a1036e0 18%)}
 #recruits{--u:min((100cqw - var(--il) - var(--ir) - 8px)/1560,(100cqh - 6px)/720);margin:auto;width:calc(1520*var(--u));display:grid;gap:calc(12*var(--u));font-family:Archivo,system-ui,sans-serif;font-style:italic;text-align:center}
@@ -243,7 +245,7 @@ const TUNE = {
   // After the dragon the rounds start again. Each lap adds this much, up to five laps' worth
   lap: {shots: .08, gap: .07, hp: 2, most: 5},
   // Every 4th vehicle flashes and carries a power-up. Each one lasts this many seconds.
-  power: {every: 4, order: ['jet', 'tank', 'heli', 'truck'], last: {speed: 5, shield: 5, heal: 5, double: 5}, throwSpeed: 1.8, runSpeed: 1.3, heal: .5, heliY: 290},
+  power: {every: 4, order: ['tank', 'jet', 'heli', 'truck'], last: {speed: 10, shield: 10, heal: 10, double: 10}, throwSpeed: 1.8, runSpeed: 1.3, heal: .5, heliY: 290},
 };
 const WAVE = ['tank', 'heli', 'truck', 'jet', 'tank', 'heli', 'tank', 'jet', 'truck', 'heli', 'jet'];
 // Same vehicles on every level. health = damage he can take (a truck missile does 4), shots = missile and bullet speed, gap = time between vehicles.
@@ -424,10 +426,10 @@ function moveFoe(f, dt) {
 }
 // Power-ups: each vehicle gives the one that suits it, and only if he beats it the hard way.
 const POWERS = {
-  jet:   {id: 'speed',  name: 'Super Speed',   colour: '#ffd54a', how: 'Throw Up When It Is Right Above You', does: 'Faster Throws And Feet', hint: 'NEXT TIME, THROW UP AT IT!'},
-  tank:  {id: 'shield', name: 'Invincible',    colour: '#7fdcff', how: 'Stomp It, Do Not Throw',             does: 'Nothing Hurts You',      hint: 'NEXT TIME, STOMP IT!'},
-  heli:  {id: 'heal',   name: 'Medivac',       colour: '#ff9db0', how: 'Jump And Throw Forward',                 does: 'Slowly Refills Your Health',    hint: 'NEXT TIME, JUMP AND THROW!'},
-  truck: {id: 'double', name: 'Double Points', colour: '#ffe11a', how: 'Hit It Before Its Second Missile',   does: 'Card Points Count Twice', hint: 'NEXT TIME, HIT IT SOONER!'},
+  jet:   {id: 'speed',  call: 'Throw Up!', name: 'Super Speed',   colour: '#ffd54a', how: 'Throw Up When It Is Right Above You', does: 'Faster Throws And Feet', hint: 'NEXT TIME, THROW UP AT IT!'},
+  tank:  {id: 'shield', call: 'Stomp It For A Shield!', name: 'Invincible',    colour: '#7fdcff', how: 'Stomp It, Do Not Throw',             does: 'Nothing Hurts You',      hint: 'NEXT TIME, STOMP IT!'},
+  heli:  {id: 'heal',   call: 'Jump And Throw!', name: 'Medivac',       colour: '#ff9db0', how: 'Jump And Throw Forward',                 does: 'Slowly Refills Your Health',    hint: 'NEXT TIME, JUMP AND THROW!'},
+  truck: {id: 'double', call: 'Hit It Fast!', name: 'Double Points', colour: '#ffe11a', how: 'Hit It Before Its Second Missile',   does: 'Card Points Count Twice', hint: 'NEXT TIME, HIT IT SOONER!'},
 };
 const ROW = 88;      // height of one countdown meter on screen
 const on = id => state.power[id] > 0;
@@ -690,6 +692,7 @@ function step(dt) {
     if (f.gone || !near) continue;
     if (f.kind === 'tank') { if (!slamming) continue;   // only a stomp crushes it; otherwise it drives on past
       f.gone = true; s.wrecks.push({x: f.x, t: 0}); burst(f.x, GROUND - 20, FIRE, 8); score(1, f.x, GROUND - 130, 'CRUNCH! '); reward(f, true);
+      if (!f.power && !s.toldTank && !on('shield')) { s.toldTank = true; s.banner = {text: 'Flashing Tanks Give You A Shield!', colour: POWERS.tank.colour, t: -1.4, size: 50}; }
     } else if (f.kind === 'heli' && h.lift < 130 && h.duck < .5) { f.gone = true; burst(f.x, f.y, FIRE, 12); hurt(1); }
   }
   for (const b of s.shots) {
@@ -717,16 +720,23 @@ function step(dt) {
   const r = s.rang;
   if (r) {
     r.t += dt; Object.assign(r, rangPosition(r)); if (r.d < 0 && r.t < .15 && holdsBack()) r.turn = true;      // both thumbs rarely land at the very same moment
-    if (windy() && r.d > 0 && !r.blown && r.t < r.time / 2 && r.x > h.x + 260) { r.blown = true; r.spent = 'wind'; r.t = r.time - r.t; say('Blown Back!', r.x, r.y - 60, '#bdf1ff'); }
+    const fly = s.boss;
+    if (!r.judged) { r.judged = true; r.sneak = windy() && r.d > 0 && h.duck > .5 && r.tall !== 'high' && (fly.lure || 0) > .5; }
+    if (r.sneak && fly?.phase === 'fight' && !r.spent && r.t > r.time / 2 && h.duck < .6 && r.x > fly.x - 40) {      // he has stood up, so it climbs towards his hand, straight into the butterfly
+      r.rise = Math.min(1, (r.rise || 0) + dt * 5); r.y = lerp(r.y, fly.y + 50, r.rise);
+      if (r.x < fly.x + 150) { r.y = Math.min(r.y, fly.y + 90); r.back = true; }
+    }
+    if (windy() && r.d > 0 && !r.blown && !r.sneak && r.t < r.time / 2 && r.x > h.x + 260) { r.blown = true; r.spent = 'wind'; r.t = r.time - r.t; say('Blown Back!', r.x, r.y - 60, '#bdf1ff'); }
     const trick = q => { if (r.d < 0) r.trick ??= {x: q.x, y: q.y - 150}; };
     if (r.trick && !r.turn && !r.praised && r.t >= .15) { r.praised = true; say('Trick Shot!', r.trick.x, r.trick.y, '#ff8df5', 50); }
     r.trail.push({x: r.x, y: r.y}); if (r.trail.length > 16) r.trail.shift();
     for (const f of s.foes) if (!f.gone && touches(r, T.boomerang.radius, f)) {
+      if (f.power && f.kind === 'tank') { if (!r.clank) { r.clank = true; say('Stomp It!', f.x, f.y - 150, POWERS.tank.colour, 54); burst(f.x - 50, f.y, ['#7fdcff', '#fff'], 7); } continue; }      // the shield tank shrugs off throws
       f.gone = true; burst(f.x, f.y, FIRE, 12); score(T.foes[f.kind].points, f.x, f.y - 50); trick(f);
       reward(f, f.kind === 'jet' ? r.lane === 'up' : f.kind === 'heli' ? r.air : f.kind === 'truck' && f.stop + (f.phase === 'aim') < 2);
     }
     // One throw hits the boss or its cards, never both
-    if (s.boss?.phase === 'fight' && !r.spent && (r.head ? r.t > r.time * .44 : touches(r, T.boomerang.radius, s.boss))) { r.spent = 'boss'; const under = r.lane === 'up' && s.boss.B.name === 'butterfly'; if (under) { say('Weak Spot!', s.boss.x, s.boss.y + 130, '#ffe11a', 54); s.trick = true; if (s.boss.act?.wind) { s.boss.act = null; s.boss.wait = .8; } } const was = s.boss; bossHit(under ? 3 : 1); if (!capturing()) hitHead(was, r.head); if (capturing()) return; }
+    if (s.boss?.phase === 'fight' && !r.spent && (r.head ? r.t > r.time * .44 : (!r.sneak || r.back) && touches(r, T.boomerang.radius, s.boss))) { r.spent = 'boss'; const under = (r.lane === 'up' || r.back) && s.boss.B.name === 'butterfly'; if (under) { say(r.back ? 'Right In The Back!' : 'Weak Spot!', s.boss.x, s.boss.y + 130, '#ffe11a', 54); s.trick = true; if (s.boss.act?.wind) { s.boss.act = null; s.boss.wait = .8; } } const was = s.boss; bossHit(under ? 3 : 1); if (!capturing()) hitHead(was, r.head); if (capturing()) return; }
     for (const b of [...s.shots, ...s.bombs]) if (!b.gone && !b.out && b.kind !== 'scream' && !(s.boss && r.spent === 'boss') && touches(r, T.boomerang.radius, b)) {
       b.gone = true; r.spent = 'card'; burst(b.x, b.y, FIRE, 6); score(1, b.x, b.y - 30); trick(b);
     }
@@ -1341,6 +1351,7 @@ function draw() {
       if (f.power && lit) parts(i => rim(i, '#ffe11a')); parts(i => i);
     } else { const i = picture(f); if (f.power && lit) stamp(rim(i, '#ffe11a'), f.x, f.y); stamp(i, f.x, f.y); }
     if (f.power) stamp(BADGE[POWERS[f.kind].id], f.x + (f.kind === 'truck' ? 60 : 0), f.y + (f.kind === 'jet' ? 72 : -78) + 6 * Math.sin(s.time * 8), undefined, 3.5);
+    if (f.power && f.x < W - 60) outlined(POWERS[f.kind].call, Math.max(190, f.x), f.y + (f.kind === 'jet' ? 138 : -152), 40, POWERS[f.kind].colour);
   }
   if (s.boss && s.boss.phase !== 'caught') drawBoss(s.boss);
   const h = s.hero;
@@ -1406,14 +1417,14 @@ function draw() {
     Object.values(POWERS).filter(p => on(p.id)).forEach((p, i) => {
       const t = s.power[p.id], y = 104 + i * ROW, low = t <= 1 && s.time * 8 % 1 < .5, beat = t % 1 > .8 ? 12 : 0; stamp(BADGE[p.id], 50 + L, y, undefined, 3.4); outlined(p.name, 94 + L, y - 18, 35, p.colour, 'left');
       g.fillStyle = INK; g.fillRect(92 + L, y + 4, 242, 32); g.fillStyle = '#59617f'; g.fillRect(97 + L, y + 9, 232, 22); g.fillStyle = low ? '#fff' : p.colour; g.fillRect(97 + L, y + 9, 232 * t / TUNE.power.last[p.id], 22);
-      outlined(Math.ceil(t), 372 + L, y + 4, 66 + beat, low ? p.colour : '#fff');
+      outlined(Math.ceil(t), 344 + L, y + 4, 66 + beat, low ? p.colour : '#fff', 'left');
     });
   }
   if (s.ally && s.mode !== 'start') {                   // who is helping, and for how much longer
     const a = s.ally, y = 92 + Object.values(POWERS).filter(p => on(p.id)).length * ROW, L = edgeL + 16; outlined(a.sp === 1 ? `${a.name}: ${a.blocks} Block${a.blocks === 1 ? '' : 's'} Left` : a.name, L, y - 9, 28, TIER_COLOUR[a.tier], 'left');
     g.fillStyle = INK; g.fillRect(L, y + 10, 252, 14); g.fillStyle = TIER_COLOUR[a.tier]; g.fillRect(L + 3, y + 13, 246 * Math.max(0, 1 - a.t / TUNE.recruit.time), 8);
   }
-  if (s.banner && s.rescue < 0 && s.ko < 0) outlined(s.banner.text, W / 2, 180, 76 * Math.min(1, .5 + (s.banner.t - (s.banner.t0 ??= s.banner.t)) * 4), s.banner.colour);
+  if (s.banner && s.rescue < 0 && s.ko < 0) outlined(s.banner.text, W / 2, 180, (s.banner.size || 76) * Math.min(1, .5 + (s.banner.t - (s.banner.t0 ??= s.banner.t)) * 4), s.banner.colour);
   // How to beat the shell, and the wind, until he has done it once
   if (!s.shellTrick && !s.banner && s.rescue < 0 && s.ko < 0 && s.boss?.phase === 'fight' && s.boss.act?.shell) outlined(s.boss.shot ? 'Jump On Top And Stomp!' : 'Run Up And Stomp To Kick It!', W / 2 - 130, 160, 42, '#fff');
   if (!s.trick && !s.banner && s.rescue < 0 && s.ko < 0 && s.boss?.phase === 'fight' && s.boss.act?.wind) outlined((s.boss.lure || 0) < .9 ? 'Crouch To Draw It In' : 'Run Under It And Throw Up!', (s.boss.lure || 0) < .9 ? 400 : Math.min(W - 275, s.boss.x + 470), 160, 42, '#fff');
@@ -1576,7 +1587,7 @@ $('levels').innerHTML = `<div class="cols"><div><h2 id="levels-title">CHOOSE YOU
 const SETTINGS = {strength: ['CONTROLLER VISIBILITY', {faint: 'Faint', medium: 'Medium', strong: 'Strong'}], labels: ['LABELS AND ARROWS', {on: 'On', off: 'Off'}], rang: ['BOOMERANG ICON', {on: 'On', off: 'Off'}]};
 const chosen = {strength: 'medium', labels: 'on', rang: 'off'}; try { Object.assign(chosen, JSON.parse(localStorage.getItem('bb-settings'))); } catch {}
 $('settings').innerHTML = `<h2 id="settings-title">SETTINGS</h2><div class="cols">${Object.entries(SETTINGS).map(([k, [title, o]]) =>
-  `<div class="signs ours${k === 'strength' ? ' three' : ''}"><span>${title}</span>${Object.entries(o).map(([v, t]) => neon(`data-set="${k}" data-to="${v}"`, t)).join('')}</div>`).join('')}<div class="signs">${SIGN_SWITCH}</div></div><button id="settings-back">Back</button>`;
+  `<div class="signs ours${k === 'strength' ? ' three' : ''}"><span>${title}</span>${Object.entries(o).map(([v, t]) => neon(`data-set="${k}" data-to="${v}"`, t)).join('')}</div>`).join('')}<div class="signs">${SIGN_SWITCH}</div></div><button id="settings-back">Back</button><p class="stamp">Version: 1 Jan 2027, 23:02 (Japan)</p>`;
 function showSettings() {
   for (const v of ['faint', 'strong']) stage.classList.toggle(v, chosen.strength === v);
   stage.classList.toggle('nolabels', chosen.labels === 'off'); stage.classList.toggle('showrang', chosen.rang === 'on');
@@ -1696,11 +1707,11 @@ if (document.fullscreenEnabled) {
 addEventListener('contextmenu', e => e.preventDefault());
 
 /* ---------- Loop: fixed steps, so it plays the same on 60 and 120 Hz screens ---------- */
-const STEP = 1 / 120; let last = 0, bank = 0, frames = 0;
+const STEP = 1 / 120; let last = 0, bank = 0, frames = 0, offered = 0;      // offered = the round in which Call In was last shown big
 function frame(now) {
   bank += Math.min(.1, (now - last) / 1000); last = now;
   for (; bank >= STEP; bank -= STEP) if (state.mode === 'play') step(STEP);
-  throws.classList.toggle('out', !!state.rang); const no = !canCall(); if ($('call').hidden !== no) $('call').hidden = no;
+  throws.classList.toggle('out', !!state.rang); const no = !canCall(); if ($('call').hidden !== no) { $('call').hidden = no; if (!no) { $('call').classList.toggle('new', offered !== state.street); offered = state.street; } }
   if (state.mode === 'choose') shineRecruits(); else if (state.mode === 'play' && !state.boss && state.road > 3 && ++frames % 20 === 0) warmUp();
   draw(); requestAnimationFrame(frame);
 }
