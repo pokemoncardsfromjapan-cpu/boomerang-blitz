@@ -53,7 +53,7 @@ h1{font:italic 900 clamp(34px,8.5cqmin,64px)/1.05 Archivo,system-ui,sans-serif;m
 #title{margin-bottom:clamp(8px,3cqh,24px);color:#fff}
 #logo h1,#logo p{margin:0}#logo img{display:block;height:auto;margin:auto}
 #presents{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 12px;font-weight:800;font-size:clamp(15px,2.8cqh,22px)}
-#presents img{width:min(100%,62cqh,460px)}#presents span{background:#0b0b10;border:3px solid #ed5cf0;border-radius:99px;padding:3px 18px 5px;line-height:1.2;box-shadow:0 0 10px #ed5cf0aa}
+#presents img{width:min(100%,62cqh,460px)}#presents span{background:#0b0b10;color:#ff3b30;border-radius:10px;padding:5px 18px 7px;line-height:1.2}
 #logo h1 img{width:min(100%,104cqh)}
 #go{background:none;padding:0;border-radius:99px}#go img{display:block;width:290px;height:auto}
 #howto{background:#8fd6f8;color:#14224f;border:3px solid #fff;box-shadow:0 2px 8px #1d225766;border-radius:18px;padding:0 26px;min-height:50px;font:italic 900 22px/1 Archivo,system-ui,sans-serif}
@@ -192,7 +192,7 @@ let W = BASE, edgeL = 0;      // W grows on wide screens so the street fills the
 const TUNE = {
   koTime: 4,            // seconds he stays dazed on one knee before Play Again
   scroll: 85,                           // world speed, px per second
-  hero: {minX: 105, maxX: 720, bossX: 560, speed: 470, accel: 3600, size: 1.25, tall: 362, half: 60},
+  hero: {minX: 105, maxX: 720, bossX: 560, speed: 470, accel: 3600, size: 1.25, crouchWalk: .45, tall: 362, half: 60},
   boomerang: {reach: 640, time: 0.95, upTime: 0.64, top: 60, radius: 34, buffer: 0.25},
   stomp: {time: 0.34, slam: 0.12, reach: 60},            // the foot lands at slam; reach is added to half the tank
   jump: {speed: 940, gravity: 2500, buffer: 0.12, clear: 70},   // clear = height that beats a bomb blast
@@ -201,10 +201,10 @@ const TUNE = {
   // The four vehicles. Damage follows the blueprint; points are a first guess.
   foes: {
     tank:  {w: 122, h: 68, y: 599, points: 2, speed: 115, fireAt: [1060, 760], shot: 420, shots: 2, damage: 2},
-    heli:  {w: 106, h: 56, y: 394, points: 3, speed: 235, turn: 330, duck: 480, bob: 20, shot: 400, first: 1.5, gap: .3, shots: 3, damage: 1},
+    heli:  {w: 106, h: 56, y: 384, points: 3, speed: 235, turn: 330, duck: 480, bob: 10, shot: 400, first: 1.5, gap: .3, shots: 3, damage: 1},
     // Drives closer, stops, flashes (warn), fires one missile in a straight line at his head, four times over.
     // Step back and it sails over his hat, or knock it out of the air.
-    truck: {w: 132, h: 84, y: 591, points: 3, speed: 330, missiles: 4, near: [390, 560], warn: .7, shot: 430, aim: 284, damage: 4},
+    truck: {w: 132, h: 84, y: 591, points: 3, speed: 330, missiles: 4, near: [390, 560], warn: .7, shot: 430, aim: 268, damage: 4},
     jet:   {w: 152, h: 56, y: 125, points: 5, speed: 470},
   },
   waves: {first: 3.4, later: 2.3, most: 4},
@@ -218,7 +218,7 @@ const WAVE = ['tank', 'heli', 'truck', 'jet', 'tank', 'heli', 'tank', 'jet', 'tr
 // Same vehicles on every level. health = damage he can take (a truck missile does 4), shots = missile and bullet speed, gap = time between vehicles.
 const LEVELS = {
   easy:   {name: 'Easy',   health: 40, shots: .85, gap: 1.3, note: 'Slower Shots. You Can Take Lots Of Hits.'},
-  normal: {name: 'Normal', health: 28, shots: 1,   gap: 1,   note: 'Medium Shots. Keep An Eye On Your Damage Bar.'},
+  normal: {name: 'Normal', health: 28, shots: 1,   gap: 1,   note: 'Medium Shots. Keep An Eye On Your Health Bar.'},
   hard:   {name: 'Hard',   health: 20, shots: 1.2, gap: .8,  note: 'Faster Shots. You Can Only Take A Few Hits.'},
 };
 const level = () => LEVELS[state.level];
@@ -255,7 +255,7 @@ const AIM = {up: ['up', 0], high: ['high', 1], mid: ['mid', 1], low: ['low', 1],
 // He always faces the enemy, even walking back. Throwing backwards on its own is a no-look trick shot: only his arm goes back.
 // Holding Back during a backwards throw turns him round for it, until he catches the boomerang again.
 const face = () => state.rang?.turn ? -1 : 1, armSide = () => state.rang?.d < 0 ? -1 : 1, holdsBack = () => input.left || input.pad < 0;
-const hand = (f = armSide()) => ({x: state.hero.x + 135 * f, y: GROUND - 205 + 105 * state.hero.duck - state.hero.lift});
+const hand = (f = armSide()) => ({x: state.hero.x + 135 * f, y: GROUND - 205 + 118 * state.hero.duck - state.hero.lift});
 
 function throwBoomerang(lane) {
   if (capturing()) { capture(); return; }
@@ -313,7 +313,7 @@ function burst(x, y, colours, n = 9) {
 }
 const say = (text, x, y, colour = '#fff', size = 46) => state.words.push({text, x, y, t: 0, colour, size});
 // His body in three boxes (left, right, bottom, top, measured from his feet): body, head, hat. In the air he tucks his feet up.
-const BODY = [[-72, 70, 0, 230], [-64, 112, 205, 320], [-98, 96, 310, 372]], DUCKED = [[-78, 78, 0, 125], [-58, 124, 50, 160], [-84, 114, 150, 214]];
+const BODY = [[-72, 70, 0, 230], [-64, 112, 205, 320], [-98, 96, 310, 372]], DUCKED = [[-78, 80, 0, 150], [-40, 128, 85, 190], [-74, 104, 185, 248]];
 const touchesHim = (x, y, w, h) => { const q = state.hero, up = GROUND - q.lift - y, f = face(), dx = (x - q.x) * f; return (q.duck > .5 ? DUCKED : BODY).some(([l, r, b, t]) => dx + w > l && dx - w < r && up + h > b + (q.lift > 0 && !b ? 40 : 0) && up - h < t); };
 
 function spawn(kind, power = false) {
@@ -332,7 +332,7 @@ function moveFoe(f, dt) {
     f.y = (f.power ? TUNE.power.heliY : k.y - over) + k.bob * (f.power ? .5 : 1) * Math.sin(f.t * 3.4);   // a power-up helicopter flies higher, so he has to jump
     if (f.phase === 'in') {
       f.x -= k.speed * dt;
-      if (f.left && (f.wait -= dt) <= 0) { f.wait = k.gap; f.left--; shoot('bullet', f.x - 62, Math.min(f.y + 20, 396), k.shot, k.damage); }
+      if (f.left && (f.wait -= dt) <= 0) { f.wait = k.gap; f.left--; shoot('bullet', f.x - 62, Math.min(f.y + 20, 374), k.shot, k.damage); }
       if (gap < k.turn && !f.left) f.phase = f.duck ? 'past' : 'out';
     } else if (f.phase === 'past') f.x -= k.speed * 1.15 * dt;
     else { f.x += k.speed * 1.15 * dt; if (f.x > W + k.w / 2) f.gone = true; }
@@ -344,7 +344,10 @@ function moveFoe(f, dt) {
     } else if (f.phase === 'fire') {
       f.x -= TUNE.scroll * dt;                          // parked, so it stays put on the road
       const px = f.x + 35, py = f.y + 2;                  // the launcher's hinge; it tips to point at him
-      f.tilt += (Math.max(.3, Math.min(1, Math.atan2(py - k.aim, px - state.hero.x))) - f.tilt) * Math.min(1, dt * 9);
+      // Crouched, even walking at it, he is safe: it aims over the front of his hat, at where he will be when it gets there
+      const q = state.hero, low = q.duck > .5, v = low ? Math.max(0, q.v) : 0, c = Math.cos(f.tilt), soon = Math.max(0, px - 75 * c - q.x - 104) / (k.shot * level().shots * c + v);
+      const tx = low ? Math.min(TUNE.hero.maxX, q.x + v * soon) + 104 : q.x, ty = low ? GROUND - 290 : k.aim;
+      f.tilt += (Math.max(.3, Math.min(low ? 1.3 : 1, Math.atan2(py - ty, px - tx))) - f.tilt) * Math.min(1, dt * 9);
       if ((f.wait -= dt) <= 0) { shoot('missile', px - 75 * Math.cos(f.tilt), py - 75 * Math.sin(f.tilt), k.shot, k.damage, f.tilt); f.fired = f.t; f.phase = 'aim'; f.wait = .3; }
     } else if (f.phase === 'aim') {
       f.x -= TUNE.scroll * dt;
@@ -360,7 +363,7 @@ function moveFoe(f, dt) {
 const POWERS = {
   jet:   {id: 'speed',  name: 'Super Speed',   colour: '#8fd6f8', how: 'Throw Up When It Is Right Above You', does: 'Faster Throws And Feet', hint: 'NEXT TIME, THROW UP AT IT!'},
   tank:  {id: 'shield', name: 'Invincible',    colour: '#ffd54a', how: 'Stomp It, Do Not Throw',             does: 'Nothing Hurts You',      hint: 'NEXT TIME, STOMP IT!'},
-  heli:  {id: 'heal',   name: 'Medivac',       colour: '#ff9db0', how: 'Jump And Throw Forward',                 does: 'Damage Slowly Heals',    hint: 'NEXT TIME, JUMP AND THROW!'},
+  heli:  {id: 'heal',   name: 'Medivac',       colour: '#ff9db0', how: 'Jump And Throw Forward',                 does: 'Slowly Refills Your Health',    hint: 'NEXT TIME, JUMP AND THROW!'},
   truck: {id: 'double', name: 'Double Points', colour: '#ffe11a', how: 'Hit It Before Its Second Missile',   does: 'Card Points Count Twice', hint: 'NEXT TIME, HIT IT SOONER!'},
 };
 const on = id => state.power[id] > 0;
@@ -371,12 +374,12 @@ function reward(f, earned) {
   state.power[P.id] = TUNE.power.last[P.id]; state.banner = {text: P.name + '!', colour: P.colour, t: 0};
   burst(f.x, f.y, [P.colour, '#fff'], 16);
 }
-// Hits win card points. When the damage bar fills, each card point pays off one damage. Not enough to pay it all: K.O.
+// Hits win card points. state.damage counts up; the bar on screen shows what is left as health. When health runs out, each card point buys back one. Not enough to refill it all: K.O.
 function hurt(n) {
-  const h = state.hero, max = level().health; if (state.rescue >= 0) return;      // safe while the bar drains
+  const h = state.hero, max = level().health; if (state.rescue >= 0) return;      // safe while the bar refills
   if (on('shield')) { say('NO DAMAGE!', h.x, 225 - h.lift, POWERS.tank.colour); return; }
   state.damage = Math.min(max, state.damage + n); h.hurtT = 0;
-  if (state.damage < max) { say(`DAMAGE ${n}!`, h.x, 225 - h.lift, '#ffe98a'); return; }
+  if (state.damage < max) { say(`-${n} HEALTH`, h.x, 225 - h.lift, '#ffe98a'); return; }
   state.words = [];
   if (state.score >= max) {
     state.score -= max; state.damage = 0; state.rescue = 0;
@@ -483,15 +486,15 @@ function step(dt) {
   s.scroll += T.scroll * dt;
   if (s.rescue >= 0 && (s.rescue += dt) > 1.8) s.rescue = -1;
   for (const id in s.power) s.power[id] = Math.max(0, s.power[id] - dt);
-  if (on('heal') && s.rescue < 0) s.damage = Math.max(0, s.damage - level().health * T.power.heal / T.power.last.heal * dt);      // drains half the bar
+  if (on('heal') && s.rescue < 0) s.damage = Math.max(0, s.damage - level().health * T.power.heal / T.power.last.heal * dt);      // gives back half the bar
   if (s.banner && (s.banner.t += dt) > 1.3) s.banner = null;
   h.stompT += dt; h.throwT += dt; h.catchT += dt; h.hurtT += dt;
 
   // Move forward and back
   const dir = Math.sign((input.right ? 1 : 0) - (input.left ? 1 : 0) + input.pad);
-  // Crouch: held down, he stays low and stays put
+  // Crouch: held down, he bends his knees and walks on more slowly
   const low = input.duck && !h.lift && h.stompT > T.stomp.time; h.duck += Math.max(-dt * 9, Math.min(dt * 9, (low ? 1 : 0) - h.duck));
-  const want = low ? 0 : dir * T.hero.speed * (on('speed') ? T.power.runSpeed : 1), change = T.hero.accel * dt;
+  const want = dir * T.hero.speed * (low ? T.hero.crouchWalk : 1) * (on('speed') ? T.power.runSpeed : 1), change = T.hero.accel * dt;
   h.v += Math.max(-change, Math.min(change, want - h.v));
   h.x += h.v * dt;
   const edge = s.boss ? T.hero.bossX : T.hero.maxX;      // a boss needs room, so he backs off to give it some
@@ -991,43 +994,51 @@ function drawKnockedOut(h, e) {
   g.restore();
 }
 
-// Crouching: knees bent, back hunched over them, chin down, feet flat
-function drawCrouch(skin, sw) {
-  const thigh = (x, y) => { g.save(); g.translate(x, y); g.rotate(-.3); round(g, -14, -20, 84, 42, 19, skin); g.restore(); };
-  shape(g, [[-52, -74], [-100, -52], [-158, -14 + sw * 3], [-98, -18], [-48, -24]], skin);
-  thigh(-14, -36); round(g, 40, -52, 32, 46, 12, skin); round(g, 36, -20, 62, 20, 10, skin);
-  g.save(); g.translate(-46, -62); g.rotate(.95); round(g, -44, -104, 88, 130, 38, '#e8352e'); g.fillStyle = '#fff'; g.fillRect(-40, -14, 80, 20); g.fillStyle = '#26347f'; g.fillRect(-40, -8, 80, 8); g.restore();
-  thigh(-62, -32); round(g, -14, -50, 32, 44, 12, skin); round(g, -18, -20, 62, 20, 10, skin);
-  g.save(); g.translate(62, 128); drawHead(skin); g.restore();
+// Crouching: the same dinosaur with his knees bent, leaning forward with his head tucked down, still walking. rise = how far he still has to sink
+function drawCrouch(skin, run, rise) {
+  const leg = (hx, phase) => {                          // a foot that slides back along the ground, then lifts and swings forward; the knee follows
+    const fx = hx + 8 + 24 * Math.cos(phase), up = Math.max(0, -Math.sin(phase)) * 13, hy = -56 - rise, ay = -18 - up, dx = fx - hx, dy = ay - hy, n = Math.hypot(dx, dy);
+    const out = Math.sqrt(Math.max(60, 34 * 34 - n * n / 4)), kx = hx + dx / 2 + out * dy / n, ky = hy + dy / 2 - out * dx / n;
+    g.lineCap = g.lineJoin = 'round';
+    for (const [w, c] of [[46, INK], [34, skin]]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.moveTo(hx, hy); g.lineTo(kx, ky); g.lineTo(fx, ay); g.stroke(); }
+    round(g, fx - 22, -20 - up, 62, 20, 10, skin);
+  };
+  const sway = Math.sin(run);
+  shape(g, [[-44, -92 - rise], [-98, -66 - rise * .6], [-154, -24 + sway * 6], [-92, -30], [-38, -42]], skin);
+  leg(20, run + Math.PI);
+  g.save(); g.translate(0, -rise); g.save(); g.translate(-24, -96); g.rotate(.34);
+  round(g, -54, -56, 108, 108, 32, '#e8352e'); g.fillStyle = '#fff'; g.fillRect(-50, 18, 100, 18); g.fillStyle = '#26347f'; g.fillRect(-50, 23, 100, 8); g.restore(); g.restore();
+  leg(-26, run);
+  g.save(); g.translate(34, 98 - rise + Math.abs(sway) * 2); drawHead(skin); g.restore();
 }
 
 function drawHero() {
   const h = state.hero, ko = state.ko >= 0 ? smooth(state.ko / .5) : 0;
   if (ko) { drawKnockedOut(h, ko); return; }
   const pull = capturing(), tug = pull && state.boss.tapT < .15 ? 1 : 0;
-  const air = h.lift > 0, run = air ? 1 : pull ? 1.1 : state.time * 11, sw = Math.sin(run), bob = pull ? 0 : Math.abs(sw) * 7;
+  const air = h.lift > 0, run = air ? 1 : pull ? 1.1 : state.time * 11, sw = Math.sin(run), bob = pull || h.duck > .5 ? 0 : Math.abs(sw) * 7;
   const skin = h.hurtT < .35 && h.hurtT * 20 % 2 < 1 ? '#fff' : '#5b5f6d';
   const swing = h.throwT < .22 ? Math.sin(h.throwT / .22 * Math.PI) : 0;
   const reach = h.catchT < .15 ? 1 : 0;
   g.save(); g.translate(h.x, GROUND - bob - h.lift); g.scale(face() * TUNE.hero.size, TUNE.hero.size); g.rotate(pull ? (state.boss.phase === 'pull' ? -.13 - tug * .1 : 0) : h.v * face() / TUNE.hero.speed * .07 + swing * .1);
   const low = h.duck > .5, back = armSide() < 0 && face() > 0;
-  if (low) drawCrouch(skin, sw); else {
+  if (low) drawCrouch(skin, state.time * 8, (1 - h.duck) * 70); else {
   const d = h.duck * .5, lo = (a, b) => lerp(a, b, d);      // d = how far he has started to bend
   shape(g, [[-40, lo(-100, -66)], [-95, lo(-78, -46)], [-150, -22 + sw * 8 * (1 - d)], [-88, lo(-36, -14)], [-34, lo(-42, -14)]], skin);                  // tail
   for (const k of [-1, 1]) {                                                                                // legs
     const lx = k * lo(24 + sw * 20, 34), st = h.stompT < TUNE.stomp.time, up = st ? (k > 0 ? (h.stompT < TUNE.stomp.slam ? 52 : 0) : 0) : Math.max(0, k * Math.cos(run)) * 14;
-    round(g, lx - 24, lo(-64, -48) - up, 46, lo(62, 46), 14, skin); round(g, lx - 24, -18 - up, 64, 22 + (up ? 0 : bob), 10, skin);
+    round(g, lx - 24, lo(-64, -50) - up, 46, lo(62, 48), 14, skin); round(g, lx - 24, -18 - up, 64, 22 + (up ? 0 : bob), 10, skin);
   }
-  g.save(); g.translate(-34, lo(-150, -84)); g.rotate(.5 - sw * .25 * (1 - d));                                                // far arm
+  g.save(); g.translate(-34, lo(-150, -100)); g.rotate(.5 - sw * .25 * (1 - d));                                                // far arm
   round(g, -16, 0, 32, 56, 15, '#b92620'); g.restore();
-  round(g, lo(-58, -62), lo(-184, -112), lo(112, 120), lo(138, 86), 30, '#e8352e');                         // hockey jersey
-  const belt = lo(-92, -56); g.fillStyle = '#fff'; g.fillRect(lo(-54, -58), belt, lo(104, 112), 20); g.fillStyle = '#26347f'; g.fillRect(lo(-54, -58), belt + 6, lo(104, 112), 8);
-  g.save(); g.translate(18 * d, 128 * d); drawHead(skin); g.restore();
+  round(g, lo(-58, -62), lo(-184, -150), lo(112, 116), lo(138, 112), 30, '#e8352e');                         // hockey jersey
+  const belt = lo(-92, -66); g.fillStyle = '#fff'; g.fillRect(lo(-54, -58), belt, lo(104, 112), 20); g.fillStyle = '#26347f'; g.fillRect(lo(-54, -58), belt + 6, lo(104, 112), 8);
+  g.save(); g.translate(34 * d, 98 * d); drawHead(skin); g.restore();
   }
   // Throwing arm: straight out, holding the back end of the boomerang with its other point facing forward
-  g.save(); g.translate(low ? (back ? -6 : 34) : back ? -22 : 20, low ? (back ? -84 : -40) : -142); if (back) g.scale(-1, 1); g.rotate(-.14 - swing * .9 + reach * .2);
+  g.save(); g.translate(low ? (back ? -26 : 8) : back ? -22 : 20, low ? (back ? -84 : -48) : -142); if (back) g.scale(-1, 1); g.rotate(-.14 - swing * .9 + reach * .2);
   round(g, -8, -16, 52, 32, 15, '#e8352e');
-  if (!state.rang && !pull) low ? drawBoomerang(96, 20, .1, .85) : drawBoomerang(92, -18, -.12, .9);
+  if (!state.rang && !pull) drawBoomerang(92, -18, -.12, .9);
   round(g, 38, -14, 28, 28, 12, skin); g.restore();
   g.restore();
 }
@@ -1131,11 +1142,11 @@ function draw() {
       const icon = BOSS_ICONS[bossNow().name]; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(icon, 1124 + M - 33 * icon.width / icon.height, 6, 66 * icon.width / icon.height, 66); g.imageSmoothingEnabled = false; g.fillStyle = INK; g.fillRect(grid(939 + M + 150 * far) - 5, 29, 20, 25); g.fillStyle = '#e8352e'; g.fillRect(grid(939 + M + 150 * far), 34, 10, 15);
     }
     const L = edgeL;
-    // The damage bar fills up red. Full: it flashes, then card points pay it back down.
-    const full = s.rescue >= 0 ? 1 - smooth((s.rescue - .6) / .9) : s.damage / level().health, flash = (s.rescue >= 0 && full > 0 || s.ko >= 0) && s.time * 8 % 1 < .5;
-    outlined('Damage', 16 + L, 36, 32, '#fff', 'left');
-    g.fillStyle = flash ? '#fff' : INK; g.fillRect(172 + L, 20, 212, 32); g.fillStyle = '#fff'; g.fillRect(177 + L, 25, 202, 22);
-    g.fillStyle = flash ? '#ff8a80' : '#e8352e'; g.fillRect(177 + L, 25, 202 * full, 22);
+    // Health: starts full and green, yellow under two thirds, red in the last third. Empty: it flashes, then card points refill it.
+    const left = s.rescue >= 0 ? smooth((s.rescue - .6) / .9) : 1 - s.damage / level().health, flash = (s.rescue >= 0 && left < 1 || s.ko >= 0) && s.time * 8 % 1 < .5;
+    outlined('Health', 16 + L, 36, 32, '#fff', 'left');
+    g.fillStyle = flash ? '#fff' : INK; g.fillRect(146 + L, 20, 238, 32); g.fillStyle = flash ? '#ff8a80' : '#59617f'; g.fillRect(151 + L, 25, 228, 22);
+    g.fillStyle = left > 2 / 3 ? '#3fc35a' : left > 1 / 3 ? '#ffd21f' : '#e8352e'; g.fillRect(151 + L, 25, 228 * left, 22);
     // Power-ups running now: badge, name and a bar of time left
     Object.values(POWERS).filter(p => on(p.id)).forEach((p, i) => {
       const y = 92 + i * 58; stamp(BADGE[p.id], 42 + L, y, undefined, 2.6); outlined(p.name, 78 + L, y - 9, 28, p.colour, 'left');
@@ -1297,7 +1308,7 @@ $('levels').innerHTML = `<div class="cols"><div><h2 id="levels-title">CHOOSE YOU
   <div class="pick">${Object.entries(LEVELS).map(([k, l]) => neon(`data-level="${k}"`, l.name)).join('')}</div><p id="level-note"></p></div>
   <div><div class="signs">${SIGN_SWITCH}</div></div></div><div class="last"><button id="levels-back">Back</button><button id="levels-go" class="neon" aria-label="Start Game"><img alt="" src="${$('go-start').src}"></button></div>`;
 // Settings, opened from the pause screen. Remembered on this phone.
-const SETTINGS = {strength: ['CONTROL STRENGTH', {faint: 'Faint', medium: 'Medium', strong: 'Strong'}], labels: ['WORDS AND ARROWS', {on: 'On', off: 'Off'}], rang: ['BOOMERANG IN CIRCLE', {on: 'On', off: 'Off'}]};
+const SETTINGS = {strength: ['CONTROLLER VISIBILITY', {faint: 'Faint', medium: 'Medium', strong: 'Strong'}], labels: ['LABELS AND ARROWS', {on: 'On', off: 'Off'}], rang: ['BOOMERANG ICON', {on: 'On', off: 'Off'}]};
 const chosen = {strength: 'medium', labels: 'on', rang: 'off'}; try { Object.assign(chosen, JSON.parse(localStorage.getItem('bb-settings'))); } catch {}
 $('settings').innerHTML = `<h2 id="settings-title">SETTINGS</h2><div class="cols">${Object.entries(SETTINGS).map(([k, [title, o]]) =>
   `<div class="signs ours${k === 'strength' ? ' three' : ''}"><span>${title}</span>${Object.entries(o).map(([v, t]) => neon(`data-set="${k}" data-to="${v}"`, t)).join('')}</div>`).join('')}<div class="signs">${SIGN_SWITCH}</div></div><button id="settings-back">Back</button>`;
@@ -1326,8 +1337,8 @@ const HOW = {
     <div><svg class="ico" viewBox="0 0 48 48"><path d="M24 30V7M16 15l8-8 8 8M14 38H4M9 33l-5 5 5 5M34 38h10M39 33l5 5-5 5"/></svg><h3>Move, Jump, Crouch, Stomp</h3>
       <p>${touch ? 'Left thumb: slide to move. Up jumps, down crouches, the middle stomps.' : '<b>← →</b> move, <b>↑</b> jumps, hold <b>↓</b> to crouch, <b>S</b> stomps.'}</p></div>
     <div>${RANG_ICON.replace('id="rang-icon"', 'class="rang"').replaceAll('rc"', 'rc2"').replace('#rc)', '#rc2)')}<h3>Throw The Boomerang</h3><p id="throw-text">${throwText()}</p></div>
-    <p class="goal">Hit Things To Win Card Points. If Your Damage Bar Fills Up, Card Points Save You, As Long As You Have Enough.</p>`,
-  Vehicles: () => cells(`<p>White Flashing Ring On The Road: A Missile Will Land There. Move Away!</p>` + [['heli', 'Helicopter', 'Throw Forward, Or Crouch And It Flies Over You', '1 Damage A Bullet'], ['tank', 'Tank', 'Throw Low Or Stomp', '2 Damage A Shot'], ['jet', 'Jet', 'Throw Up, Or Behind You As It Leaves', '3 Damage A Missile'], ['truck', 'Missile Truck', 'Throw Low, Crouch Or Step Back', '4 Damage A Missile']]
+    <p class="goal">Hit Things To Win Card Points. If Your Health Runs Out, Card Points Refill It, As Long As You Have Enough.</p>`,
+  Vehicles: () => cells(`<p>White Flashing Ring On The Road: A Missile Will Land There. Move Away!</p>` + [['heli', 'Helicopter', 'Throw Forward, Or Crouch And It Flies Over You', 'Takes 1 Health A Bullet'], ['tank', 'Tank', 'Throw Low Or Stomp', 'Takes 2 Health A Shot'], ['jet', 'Jet', 'Throw Up, Or Behind You As It Leaves', 'Takes 3 Health A Missile'], ['truck', 'Missile Truck', 'Throw Low, Crouch Or Step Back', 'Takes 4 Health A Missile']]
     .map(([k, n, t, d]) => cell(SPRITES[k][0] || SPRITES[k], n, t, d)).join('')),
   'Power-Ups': () => cells(`<p>Vehicles With A Flashing Outline Carry A Power-Up. Each One Lasts 5 Seconds.</p>` + [['heli', 'Helicopter'], ['tank', 'Tank'], ['jet', 'Jet'], ['truck', 'Missile Truck']]
     .map(([k, n]) => cell(BADGE[POWERS[k].id], POWERS[k].name, POWERS[k].does, `${n}: ${POWERS[k].how}`, true)).join('')),
