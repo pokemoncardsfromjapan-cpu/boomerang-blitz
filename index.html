@@ -244,7 +244,7 @@ const TUNE = {
   recruit: {cost: 60, time: 5, speed: [1, 2, 3, 4], blocks: [2, 4, 6, 8], hits: [1, 2, 3, 4], every: [1.4, 1.8, 1.2], shot: 950, rest: 2},
   // After the dragon the rounds start again. Each lap adds this much, up to five laps' worth
   lap: {shots: .08, gap: .07, hp: 2, most: 5},
-  // Every 4th vehicle flashes and carries a power-up. Each one lasts this many seconds.
+  // Every 4th vehicle carries a power-up, and flashes while it can be taken. Each one lasts this many seconds.
   power: {every: 4, order: ['tank', 'jet', 'heli', 'truck'], last: {speed: 10, shield: 10, heal: 10, double: 10}, throwSpeed: 1.8, runSpeed: 1.3, heal: .5, heliY: 290},
 };
 const WAVE = ['tank', 'heli', 'truck', 'jet', 'tank', 'heli', 'tank', 'jet', 'truck', 'heli', 'jet'];
@@ -431,6 +431,20 @@ const POWERS = {
   heli:  {id: 'heal',   call: 'Jump And Throw!', name: 'Medivac',       colour: '#ff9db0', how: 'Jump And Throw Forward',                 does: 'Slowly Refills Your Health',    hint: 'NEXT TIME, JUMP AND THROW!'},
   truck: {id: 'double', call: 'Hit It Fast!', name: 'Double Points', colour: '#ffe11a', how: 'Hit It Before Its Second Missile',   does: 'Card Points Count Twice', hint: 'NEXT TIME, HIT IT SOONER!'},
 };
+// Would it work right now? A power-up vehicle flashes only while it can be taken the way it asks. A throw is flown ahead of time to see if it would meet the vehicle.
+function wouldHit(f, lane, v, lift = 0, soon = 0) {
+  const [tall, d] = AIM[lane], T = TUNE.boomerang, from = {...hand(1), y: GROUND - 205 - lift}, r = {d, tall, from, reach: T.reach, aim: tall === 'up' ? T.top : tall === 'low' ? TUNE.lanes.low : TUNE.lanes.mid - lift, time: (tall === 'up' ? T.upTime : T.time) / Math.max(on('speed') ? TUNE.power.throwSpeed : 1, allySpeed())};
+  for (r.t = 0; r.t < r.time / 2; r.t += .02) if (touches(rangPosition(r), T.radius, {x: f.x + v * (r.t + soon), y: f.y, w: f.w, h: f.h})) return true;
+  return false;
+}
+function takeable(f) {
+  const h = state.hero, k = TUNE.foes[f.kind], go = .1;      // starts a touch early, for his thumb
+  if (f.kind === 'tank') return Math.abs(f.x - k.speed * (go + TUNE.stomp.slam) - h.x) < f.w / 2 + TUNE.stomp.reach;
+  if (f.kind === 'jet') return [0, go, go * 2].some(t => wouldHit(f, 'up', -k.speed, h.lift, t));
+  if (f.kind === 'heli') return f.x > h.x + 60 && wouldHit(f, 'mid', f.phase === 'out' ? k.speed * 1.15 : -k.speed, Math.max(120, h.lift), go);
+  const fired = f.stop + (f.phase === 'aim'), road = TUNE.scroll * state.pace;
+  return f.x > h.x + 60 && fired < 2 && !(fired === 1 && f.phase === 'fire' && f.wait < .3) && wouldHit(f, 'low', f.phase === 'in' && f.x > h.x + f.range ? -k.speed : -road);
+}
 const ROW = 88;      // height of one countdown meter on screen
 const on = id => state.power[id] > 0;
 function reward(f, earned) {
@@ -692,7 +706,7 @@ function step(dt) {
     if (f.gone || !near) continue;
     if (f.kind === 'tank') { if (!slamming) continue;   // only a stomp crushes it; otherwise it drives on past
       f.gone = true; s.wrecks.push({x: f.x, t: 0}); burst(f.x, GROUND - 20, FIRE, 8); score(1, f.x, GROUND - 130, 'CRUNCH! '); reward(f, true);
-      if (!f.power && !s.toldTank && !on('shield')) { s.toldTank = true; s.banner = {text: 'Flashing Tanks Give You A Shield!', colour: POWERS.tank.colour, t: -1.4, size: 50}; }
+      if (!f.power && !s.toldTank && !on('shield')) { s.toldTank = true; s.banner = {text: 'Look For The Tank With A Shield!', colour: POWERS.tank.colour, t: -1.4, size: 50}; }
     } else if (f.kind === 'heli' && h.lift < 130 && h.duck < .5) { f.gone = true; burst(f.x, f.y, FIRE, 12); hurt(1); }
   }
   for (const b of s.shots) {
@@ -868,23 +882,28 @@ let eyes = '', dressed = false;      // eyes: 'mark' paints them pink so a recol
 const bossHat = (x, a, b, k, turn) => { x.save(); x.translate(a, b); x.rotate(turn); x.scale(k, k);
   part(x, 'M-36 0L-28 -46L-4 -55L12 -44L30 -53L38 0Z', '#cf9a60', 7); x.fillStyle = '#3d2110'; x.fillRect(-34, -15, 70, 14); x.beginPath(); x.roundRect(-80, -5, 160, 19, 9); x.fillStyle = '#cf9a60'; x.fill(); x.lineWidth = 7; x.strokeStyle = LINE; x.stroke(); x.restore(); };
 const JERSEY = '#e8352e', BAND = '#26347f';
-let mean = 0;      // 0 normal, 1 silver, 2 gold, 3 foil: each step has a few more spikes, longer teeth and wider eyes, but it stays the same beast
-// A beast's eye: slanted, glowing, with a slit pupil under a heavy brow. Faces left
-function glare(x, a, b, w, h, c, skin) { h *= 1 + .08 * mean;
-  const q = `M${a - w} ${b + h * .5}L${a + w * .9} ${b - h}L${a + w} ${b + h * .35}L${a + w * .1} ${b + h}Z`;
+let mean = 0;      // 0 normal, 1 silver, 2 gold, 3 foil. The normal ones look calm: no brows, small teeth. Each step brings heavier brows, longer teeth and claws, and more spikes
+const step4 = (...q) => q[mean];
+// A beast's eye with a slit pupil. Calm and level at first; each step slants it more and lowers a heavier brow over it. Faces left
+function glare(x, a, b, w, h, c, skin) {
+  const k = step4(0, .45, .8, 1.1); h *= 1 + .08 * mean;
+  const q = `M${a - w} ${b + h * lerp(-.1, .5, k)}L${a - w * lerp(.55, .1, k)} ${b - h * lerp(.95, .25, k)}L${a + w * lerp(.6, .9, k)} ${b - h}L${a + w} ${b + h * lerp(0, .35, k)}L${a + w * lerp(.5, .1, k)} ${b + h}L${a - w * lerp(.6, .3, k)} ${b + h * lerp(.9, .85, k)}Z`;
   if (eyes === 'mark') { const p = new Path2D(q); x.fillStyle = x.strokeStyle = '#ff00ff'; x.lineWidth = 4; x.fill(p); return; }
   if (eyes === 'shut') { part(x, q, skin, 0); wire(x, `M${a - w} ${b + h * .2}L${a} ${b + h * .8}L${a + w} ${b + h * .1}`, LINE, 7); return; }
-  part(x, q, c, 5, () => { if (w > 18) { x.fillStyle = LINE; x.fillRect(a - w * .25, b - h, 7, h * 2.2); } });
-  wire(x, `M${a - w - 9} ${b + h * .1}L${a + w + 6} ${b - h - 7}`, LINE, 12);
+  part(x, q, c, 5, () => { if (w > 18) { x.fillStyle = LINE; x.fillRect(a - w * .3, b - h, 9, h * 2.2); } });
+  if (mean) wire(x, `M${a - w - 9} ${b + h * lerp(-.9, .25, k)}L${a + w + 7} ${b - h - lerp(4, 12, k)}`, LINE, step4(0, 11, 16, 21));
 }
 // Teeth and claws: a row of triangles. h below zero points up
-const fangs = (x, list, w, h, c = '#fff3cf') => { w *= 1 + .07 * mean; h *= 1 + .2 * mean; for (const [a, b] of list) part(x, `M${a - w / 2} ${b}L${a + w / 2} ${b}L${a} ${b + h}Z`, c, 4); };
+const fangs = (x, list, w, h, c = '#fff3cf') => { w *= step4(.85, 1, 1.15, 1.3); h *= step4(.6, 1, 1.4, 1.8); for (const [a, b] of list) part(x, `M${a - w / 2} ${b}L${a + w / 2} ${b}L${a} ${b + h}Z`, c, 4); };
+const claw = (x, list, w, h, c) => fangs(x, list, w, h * step4(1.1, 1.15, 1.2, 1.25), c);
+// Claws on the road: they grow forwards, not down through it
+const toes = (x, list, w, h, c = '#fff3cf') => { for (const [a, b] of list) part(x, `M${a - w / 2} ${b}L${a + w / 2} ${b}L${a - 2 - 8 * mean} ${b + h}Z`, c, 4); };
 // ---- Boss 1: the butterfly. Dark grey with deep blue and purple wings and red eyes. Each side is one big rounded wing. Three frames: wings open, halfway, folding
 const WING = s => `M0 -6C${s * 14} -96 ${s * 88} -206 ${s * 192} -218C${s * 254} -222 ${s * 262} -164 ${s * 240} -112C${s * 230} -86 ${s * 216} -68 ${s * 200} -54C${s * 232} -36 ${s * 240} 6 ${s * 222} 50C${s * 206} 90 ${s * 176} 112 ${s * 148} 116C${s * 150} 140 ${s * 142} 164 ${s * 124} 172C${s * 110} 160 ${s * 108} 136 ${s * 102} 120C${s * 58} 116 ${s * 16} 64 0 18Z`;
 const butterflyAt = f => bossArt(660, 540, x => {
   x.translate(-4, 24);
-  const edge = '#2b2935', hide = '#56525d', dark = '#37343f', ruff = '#a39a9c', horn = '#e6dcc0', RED = eyes === 'mark' ? '#ff00ff' : '#ff2d20', open = [1, .74, .46][f], lean = [0, .1, .2][f];
-  const rays = [[40, -260], [150, -260], [250, -190], [270, -90], [206, -54], [270, 20], [200, 110], [124, 180], [40, 150]], cell = ['#4b3a86', '#5a3fa6', '#3553b4', '#2f78c4', '#3d3a6c', '#6f3f9e', '#4a50b6', '#7a4596'];
+  const edge = '#2b2935', hide = '#56525d', face = '#7d778c', dark = '#37343f', ruff = '#a39a9c', horn = '#e6dcc0', RED = eyes === 'mark' ? '#ff00ff' : '#ff2d20', open = [1, .74, .46][f], lean = [0, .1, .2][f];
+  const rays = [[40, -260], [150, -260], [250, -190], [270, -90], [206, -54], [270, 20], [200, 110], [124, 180], [40, 150]], cell = ['#8a4fe6', '#a04cf0', '#3f74f4', '#23b4ee', '#6a50dc', '#e04fbe', '#3f8cf6', '#b052ec'], limb = '#d9cdb4';
   const wing = near => {
     const s = near ? 1 : -1, w = WING(s); x.save(); x.translate(near ? 8 : -14, -4); x.rotate(s * lean); x.scale(open * (near ? 1 : .86), 1);
     // the meaner ones grow thorns along the edge
@@ -892,7 +911,7 @@ const butterflyAt = f => bossArt(660, 540, x => {
     part(x, w, edge, 9, () => {
       x.save(); x.translate(s * 8, -4); x.scale(.87, .87); x.clip(new Path2D(w));
       for (let i = 0; i < 8; i++) part(x, `M0 0L${s * rays[i][0]} ${rays[i][1]}L${s * rays[i + 1][0]} ${rays[i + 1][1]}Z`, cell[i], 0);
-      x.save(); x.scale(.46, .5); part(x, w, hide, 0); x.restore();
+      x.save(); x.scale(.34, .36); part(x, w, hide, 0); x.restore();
       for (const [a, b] of rays.slice(1, 8)) wire(x, `M0 0L${s * a} ${b}`, edge, 9); x.restore();
       for (const [a, b] of [[206, -198], [238, -160], [230, -122], [214, -22], [222, 20], [206, 60], [176, 94]]) { x.fillStyle = '#a9b8ea'; x.fillRect(s * a - 7, b - 7, 13, 13); }
       part(x, `M${s * 130} -148L${s * 186} -146L${s * 176} -106L${s * 142} -102Z`, edge, 0); part(x, `M${s * 142} -138L${s * 174} -137L${s * 168} -116L${s * 148} -113Z`, RED, 0);      // an angry eyespot
@@ -900,16 +919,20 @@ const butterflyAt = f => bossArt(660, 540, x => {
     x.restore();
   };
   wing(false); wing(true);
+  // six legs, three each side, paler than the body so they show
+  const legs = ['M-40 14L-92 20L-112 58', 'M-34 26L-78 56L-84 102', 'M-16 36L-46 84L-38 132', 'M30 20L84 26L104 62', 'M38 36L88 62L96 108', 'M40 56L76 96L76 146'];
+  for (const d of legs) wire(x, d, LINE, 20); for (const d of legs) wire(x, d, limb, 9);
   // slim body
   part(x, 'M-16 10L28 4L48 48L54 104L40 158L18 112L-4 60Z', dressed ? JERSEY : hide, 8, () => { if (dressed) { wire(x, 'M-10 74L70 58', '#fff', 24); wire(x, 'M-10 74L70 58', BAND, 9); part(x, 'M-10 104L80 86L70 190L0 190Z', hide, 0); return; } part(x, 'M30 0L70 40L70 170L36 170L30 90Z', dark, 0); });
-  for (const d of ['M-36 26L-58 62', 'M-12 38L-28 78']) { wire(x, d, LINE, 15); wire(x, d, hide, 5); }
   part(x, 'M-58 22L-68 0L-44 -12L-38 -38L-12 -30L10 -42L16 -18L38 -8L26 12L30 34L6 30L-10 48L-28 32L-48 42Z', ruff, 7);
   // long feelers with a knob on the end, as butterflies have
   for (const [d, a, b] of [['M-88 -70C-98 -116 -126 -142 -158 -146', -160, -146], ['M-50 -78C-44 -128 -24 -156 8 -168', 10, -168]]) { wire(x, d, LINE, 9); x.fillStyle = LINE; x.fillRect(a - 12, b - 12, 24, 22); }
+  x.save(); x.translate(-58, -30); x.scale(1.28, 1.28); x.translate(58, 34);
   for (const d of ['M-112 -56L-130 -96L-84 -80Z', 'M-52 -80L-26 -118L-16 -64Z'].slice(0, mean > 1 ? 2 : 0)) part(x, d, horn, 6);
-  fangs(x, [[-96, 4], [-66, 8]], 20, 24, horn);
-  part(x, 'M-124 -22L-112 -58L-74 -84L-26 -76L-4 -42L-14 -6L-50 14L-100 10Z', hide, 8, () => part(x, 'M-130 20L-60 -10L0 -30L0 30Z', dark, 0));
-  glare(x, -104, -30, 15, 17, RED, hide); glare(x, -48, -34, 27, 21, RED, hide);
+  fangs(x, [[-96, 4], [-66, 8], [-38, 2]].slice(0, step4(2, 2, 3, 3)), 20, 24, horn);
+  part(x, 'M-124 -22L-112 -58L-74 -84L-26 -76L-4 -42L-14 -6L-50 14L-100 10Z', face, 8, () => part(x, 'M-130 20L-60 -10L0 -30L0 30Z', hide, 0));
+  if (mean) wire(x, `M-104 ${2 - mean}L-74 ${-6 - mean * 2}L-42 ${1}`, LINE, 7);      // a mouth that turns down
+  glare(x, -102, -24, 14, 16, RED, face); glare(x, -50, -26, 25, 19, RED, face); x.restore();
   if (dressed) bossHat(x, -58, -74, .8, -.06);
 });
 const BUTTERFLY = [0, 1, 2].map(butterflyAt);
@@ -921,14 +944,14 @@ function tinyCard(x, a, b, i) {
 }
 // A shell tiled with cards. d = its outline, spikes = [foot, foot, tip] for each
 function cardShell(x, d, cx, cy, spikes) {
-  for (let [a, b, c, e, p, q] of spikes) { const k = .24 * mean; p += (p - (a + c) / 2) * k; q += (q - (b + e) / 2) * k; part(x, `M${a} ${b}L${c} ${e}L${p} ${q}Z`, '#e9d9a4', 8); }
+  for (let [a, b, c, e, p, q] of spikes.filter((_, i) => mean || i % 2 === 0)) { const k = .24 * mean; p += (p - (a + c) / 2) * k; q += (q - (b + e) / 2) * k; part(x, `M${a} ${b}L${c} ${e}L${p} ${q}Z`, '#e9d9a4', 8); }
   part(x, d, '#2f6b3c', 9, () => { let i = 0; for (let r = -2; r <= 2; r++) for (let c = -3; c <= 3; c++) tinyCard(x, cx + c * 50 + (r % 2 ? 25 : 0), cy + r * 60, i++ + r + 2); });
   const p = new Path2D(d); x.save(); x.clip(p); x.globalAlpha = .3; x.fillStyle = LINE; x.translate(0, 0); const q = new Path2D(); q.addPath(p, new DOMMatrix([1, 0, 0, 1, -26, -24])); q.rect(-400, -400, 800, 800); x.fill(q, 'evenodd'); x.restore(); x.lineWidth = 9; x.strokeStyle = LINE; x.stroke(p);
 }
 const turtleAt = f => bossArt(520, 440, x => {
   x.translate(0, 20);                                   // his feet sit at y 180 in the picture
   const skin = '#667f3c', dark = '#3f5529', light = '#8fa355', belly = '#b9a473', bellyDark = '#85714a', horn = '#fff3cf';
-  const leg = (a, up, far) => { x.save(); x.translate(a, -up); part(x, 'M-6 84L54 78L74 112L66 148L72 178L-34 178L-38 158L-8 140Z', far ? dark : skin, 8, () => { if (!far) { part(x, 'M40 70L90 90L80 190L50 180L56 130Z', dark, 0); for (const [a, b] of [[8, 102], [28, 118], [10, 134]]) { x.fillStyle = light; x.fillRect(a, b, 11, 9); } } }); fangs(x, [[-34, 166], [-14, 166], [8, 166]], 17, 16); x.restore(); };
+  const leg = (a, up, far) => { x.save(); x.translate(a, -up); part(x, 'M-6 84L54 78L74 112L66 148L72 178L-34 178L-38 158L-8 140Z', far ? dark : skin, 8, () => { if (!far) { part(x, 'M40 70L90 90L80 190L50 180L56 130Z', dark, 0); for (const [a, b] of [[8, 102], [28, 118], [10, 134]]) { x.fillStyle = light; x.fillRect(a, b, 11, 9); } } }); toes(x, [[-34, 166], [-14, 166], [8, 166]], 17, 16); x.restore(); };
   if (f === 3) {                                        // tucked in: a spiked shell on the road, with eyes burning in the dark
     cardShell(x, 'M-112 146L-104 60L-60 -8L20 -38L96 -18L150 50L164 146L120 164L-70 164Z', 24, 66, [[-40, -14, -4, -30, -40, -62], [22, -36, 62, -28, 56, -80], [92, -18, 122, 14, 140, -44], [140, 38, 158, 84, 200, 38]]);
     part(x, 'M-132 110L-118 46L-76 20L-24 34L2 84L-2 150L-40 166L-118 160Z', dark, 9, () => part(x, 'M-116 110L-104 62L-72 40L-34 50L-16 88L-20 140L-100 146Z', '#10231c', 0));
@@ -937,26 +960,26 @@ const turtleAt = f => bossArt(520, 440, x => {
   }
   part(x, 'M96 112L150 120L204 158L140 158L92 150Z', dark, 8); fangs(x, [[140, 122], [166, 136]], 20, -20);      // spiked tail
   leg(-58, f === 1 ? 14 : 0, true);
-  cardShell(x, 'M-24 -84L30 -124L92 -122L146 -76L176 0L170 84L122 142L40 156L-10 120Z', 74, 16, [[14, -112, 52, -124, 26, -164], [78, -124, 114, -104, 120, -162], [134, -88, 156, -52, 192, -106], [166, -28, 176, 12, 216, -22], [174, 50, 160, 92, 208, 88]]);
+  cardShell(x, 'M-24 -84L30 -124L92 -122L146 -76L176 0L170 84L122 142L40 156L-10 120Z', 74, 16, [[14, -112, 52, -124, 26, -164], [78, -124, 114, -104, 120, -162], [134, -88, 156, -52, 192, -106], [166, -28, 176, 12, 216, -22], [174, 50, 160, 92, 208, 88], ...[[48, -126, 80, -126, 74, -158], [112, -108, 138, -84, 152, -130], [154, -58, 168, -30, 200, -62], [172, 12, 172, 46, 210, 30]].slice(0, step4(0, 0, 2, 4))]);
   part(x, 'M-92 6L-62 -52L10 -66L54 -30L62 50L44 124L-8 148L-64 142L-94 84Z', dressed ? JERSEY : belly, 8, () => {
     if (dressed) { wire(x, 'M-110 92L80 92', '#fff', 34); wire(x, 'M-110 92L80 92', BAND, 13); return; }
     part(x, 'M20 -80L80 -40L70 130L0 160L26 60Z', bellyDark, 0); for (const d of ['M-110 14L70 14', 'M-110 54L70 54', 'M-110 94L70 94', 'M-22 -70L-22 150']) wire(x, d, bellyDark, 9); });
   leg(12, 0, false);
   // far arm, claws out
-  part(x, 'M-58 -46L-112 -34L-158 10L-176 56L-150 82L-112 74L-98 40L-54 30Z', dark, 8); fangs(x, [[-162, 74], [-140, 82], [-118, 76]], 18, 24, horn);
+  part(x, 'M-58 -46L-112 -34L-158 10L-176 56L-150 82L-112 74L-98 40L-54 30Z', dark, 8); claw(x, [[-162, 74], [-140, 82], [-118, 76]], 18, 24, horn);
   // neck, mouth and lower jaw, then the skull with its hooked beak
   part(x, 'M-60 -60L40 -96L58 -30L-10 -16Z', dark, 8);
   part(x, 'M-132 -92L-20 -96L20 -60L-10 -26L-84 -22L-122 -42Z', '#571a33', 8); part(x, 'M-136 -56L-112 -44L-16 -56L26 -70L24 -30L-30 -4L-96 -10Z', skin, 8, () => part(x, 'M-130 -26L30 -40L30 10L-130 10Z', dark, 0)); fangs(x, [[-102, -48], [-78, -50], [-54, -53]], 17, -20);
   part(x, 'M-162 -50L-176 -76L-168 -108L-142 -136L-96 -166L-20 -172L32 -142L50 -96L30 -66L-28 -76L-92 -82L-128 -84L-148 -70Z', skin, 8, () => { part(x, 'M60 -150L60 -40L-40 -60L0 -96L24 -130Z', dark, 0); part(x, 'M-130 -170L0 -182L10 -158L-90 -152Z', light, 0); part(x, 'M-190 -116L-140 -108L-122 -86L-150 -66L-160 -40L-200 -40Z', light, 0); });
   fangs(x, [[-92, -80], [-64, -78]], 17, 18); fangs(x, [[-62, -168], [-26, -172], [10, -156]], 24, -24, light);
   for (const d of ['M-34 -172L-16 -210L8 -160Z', 'M-112 -160L-132 -198L-74 -170Z', 'M28 -146L72 -170L46 -116Z'].slice(0, mean)) part(x, d, '#e9d9a4', 7);
-  blob(x, -152, -112, 5, 5, LINE); for (const [a, b] of [[14, -146], [30, -122], [6, -118], [-84, -148]]) { x.fillStyle = dark; x.fillRect(a, b, 11, 9); } glare(x, -116, -116, 14, 13, '#ffb52a', skin); glare(x, -54, -116, 24, 15, '#ffb52a', skin); wire(x, 'M-132 -124L-96 -138L-72 -128L-20 -146', LINE, 9);
+  blob(x, -152, -112, 5, 5, LINE); for (const [a, b] of [[14, -146], [30, -122], [6, -118], [-84, -148]]) { x.fillStyle = dark; x.fillRect(a, b, 11, 9); } glare(x, -116, -116, 14, 13, '#ffb52a', skin); glare(x, -54, -116, 24, 15, '#ffb52a', skin);
   if (dressed) bossHat(x, -38, -168, .98, -.05);
   // near arm: raised to throw a graded slab, or hanging heavy with its claws out
   if (f === 2) {
     x.save(); x.translate(96, -130); x.rotate(.35); x.fillStyle = LINE; x.fillRect(-42, -52, 80, 104); x.fillStyle = '#dff5fc'; x.fillRect(-34, -44, 64, 88); x.fillStyle = '#e8352e'; x.fillRect(-25, -37, 46, 15); x.fillStyle = '#e0a92e'; x.fillRect(-25, -17, 46, 52); x.fillStyle = '#3f86d8'; x.fillRect(-17, -9, 30, 24); x.restore();
     part(x, 'M-8 -6L-14 -42L28 -50L58 -96L92 -112L108 -84L88 -40L48 2L18 12Z', skin, 8); fangs(x, [[72, -98], [90, -106]], 15, -20);
-  } else { for (const d of ['M4 -54L24 -94L44 -54Z', 'M58 -46L100 -64L74 -10Z'].slice(0, Math.max(0, mean - 1))) part(x, d, '#e9d9a4', 7); part(x, 'M-22 -44L20 -64L66 -48L78 0L58 48L22 92L-24 106L-52 88L-48 56L-14 38L-24 0Z', skin, 8, () => { part(x, 'M50 -60L90 0L60 60L20 110L-30 116L-34 92L10 76L42 30L54 -10Z', dark, 0); for (const [a, b] of [[4, -36], [26, -18], [8, 4], [-6, 72], [18, 46]]) { x.fillStyle = light; x.fillRect(a, b, 11, 9); } }); fangs(x, [[-44, 92], [-22, 104], [2, 102]], 18, 26, horn); }
+  } else { for (const d of ['M4 -54L24 -94L44 -54Z', 'M58 -46L100 -64L74 -10Z'].slice(0, Math.max(0, mean - 1))) part(x, d, '#e9d9a4', 7); part(x, 'M-22 -44L20 -64L66 -48L78 0L58 48L22 92L-24 106L-52 88L-48 56L-14 38L-24 0Z', skin, 8, () => { part(x, 'M50 -60L90 0L60 60L20 110L-30 116L-34 92L10 76L42 30L54 -10Z', dark, 0); for (const [a, b] of [[4, -36], [26, -18], [8, 4], [-6, 72], [18, 46]]) { x.fillStyle = light; x.fillRect(a, b, 11, 9); } }); claw(x, [[-44, 92], [-22, 104], [2, 102]], 18, 26, horn); }
 });
 const TURTLE = [0, 1, 2, 3].map(turtleAt);
 
@@ -964,17 +987,17 @@ const TURTLE = [0, 1, 2, 3].map(turtleAt);
 const HEADS = [[-150, -30], [-116, -130], [66, -190]];
 const dragonAt = (f, lit) => bossArt(660, 600, x => {
   x.translate(-6, 30);                                 // feet at y 215
-  const skin = '#a34a2b', deep = '#64302a', light = '#cf7c3e', plate = '#c9ad74', plateDark = '#8a6e44', membrane = '#43385f', horn = '#fff3cf';
+  const skin = '#a34a2b', deep = '#64302a', light = '#cf7c3e', plate = '#c9ad74', plateDark = '#8a6e44', membrane = eyes === 'wing' ? '#00ff00' : '#43385f', horn = '#f2b21f', tooth = '#fff3cf';
+  const sheen = () => { if (mean > 2) return; if (eyes) { x.fillStyle = eyes === 'wing' ? '#00ff00' : eyes === 'mark' ? '#ff00ff' : '#8f86b8'; x.fillRect(-20, -200, 280, 260); return; } ['#ff9db5', '#ffc98a', '#fff0a0', '#a5f2c4', '#9be2ff', '#b3bbff', '#eeaeff'].forEach((c, i) => { for (let k = -1; k < 2; k++) part(x, `M${i * 24 + k * 168 - 20} 60l24 0l130 -260l-24 0Z`, c, 0); }); };      // foil under his wings, whatever his colour
   const wing = (a, b, far) => { x.save(); x.translate(a, b);
-    part(x, 'M0 0L50 -84L150 -166L176 -128L224 -112L184 -78L206 -28L152 -36L128 18L86 -14L40 14Z', far ? '#2d2644' : membrane, 8, () => { if (!far) for (const d of ['M0 0L220 -112', 'M0 0L204 -30', 'M0 0L128 16']) wire(x, d, '#75658f', 9); });
+    part(x, 'M0 0L50 -84L150 -166L176 -128L224 -112L184 -78L206 -28L152 -36L128 18L86 -14L40 14Z', far ? '#2d2644' : membrane, 8, () => { sheen(); if (!far) for (const d of ['M0 0L220 -112', 'M0 0L204 -30', 'M0 0L128 16']) wire(x, d, mean > 2 ? '#75658f' : LINE, 7); });
     part(x, 'M-14 8L14 -82L70 -140L156 -176L164 -152L92 -118L42 -66L20 6Z', far ? deep : skin, 8); part(x, `M138 -160L${176 + mean * 7} ${-206 - mean * 9}L176 -152Z`, horn, 6); x.restore(); };
-  const claws = a => fangs(x, [[a - 4, 200], [a + 18, 200], [a + 40, 200]], 21, 20, horn);
+  const claws = a => toes(x, [[a - 4, 200], [a + 18, 200], [a + 40, 200]], 21, 20, tooth);
   const fore = (a, up, far) => { x.save(); x.translate(a, -up); part(x, 'M-6 60L50 42L76 78L56 126L46 178L66 214L-26 214L-26 194L8 180L10 126Z', far ? deep : skin, 8, () => { if (!far) part(x, 'M54 40L90 80L66 130L60 220L40 200L40 120Z', deep, 0); }); claws(-16); x.restore(); };
   const back = (a, up, far) => { x.save(); x.translate(a, -up); part(x, 'M-8 58L46 26L100 48L106 96L62 142L96 174L92 214L4 214L0 194L44 186L18 142L0 104Z', far ? deep : skin, 8, () => { if (!far) part(x, 'M84 30L120 60L110 100L66 146L50 136L84 96Z', deep, 0); }); claws(2); x.restore(); };
   const step = f === 1 ? 6 : 0;
   wing(4, -34, true);
-  tube(x, [[140, 84], [210, 146], [262, 100], [238, 40]], 58, 16, skin, 7); part(x, 'M210 46L222 -22L240 -2L262 -18L258 44L238 60Z', horn, 7);      // a bladed tail
-  fangs(x, [[178, 96], [206, 102], [232, 92]], 22, -22, light);
+  tube(x, [[128, 76], [196, 190], [286, 170], [300, 62]], 66, 5, skin, 7);      // a plain tail, thick to thin
   fore(-102, step, true); if (dressed) { x.save(); x.translate(-102, -step); part(x, 'M-12 58L52 40L88 78L80 134L-12 134Z', '#b92620', 8, () => { x.fillStyle = '#fff'; x.fillRect(-20, 110, 120, 16); }); x.restore(); } back(36, 6 - step, true);
   const order = [2, 1, 0], sway = i => Math.sin(f * 2.1 + i * 2) * 5;
   for (const i of order) { const [a, b] = HEADS[i], s = sway(i), pts = [[[-46, 46], [-14, 24], [30, 10]][i], [[-120, 60], [-64, -40], [100, -50]][i], [[-70, -50], [-20, -100], [96, -130]][i], [a + 26 + s, b + 8]];
@@ -989,10 +1012,10 @@ const dragonAt = (f, lit) => bossArt(660, 600, x => {
   for (const i of order) { const [a, b] = HEADS[i], c = ['#2fa9b8', '#b0408c', '#d9a02e'][i], on = lit === i || lit === 3, hide = i === 2 ? '#a03f2a' : skin; x.save(); x.translate(a + sway(i), b);
     part(x, 'M30 -10L84 -24L66 4L90 26L54 26L46 52L18 26Z', c, 7);                                    // crest
     if (mean > 1) part(x, 'M-58 42L-64 78L-34 46Z', horn, 6); if (mean > 2) part(x, 'M30 8L92 44L40 30Z', horn, 6); part(x, `M14 -36L46 -76L${116 + mean * 15} ${-92 - mean * 13}L82 -58L50 -18Z`, horn, 7); part(x, 'M-8 -42L-2 -80L40 -108L32 -72L26 -34Z', horn, 7);
-    if (on) { part(x, 'M-104 0L20 -4L26 34L-20 46L-96 54Z', '#571a33', 7, () => { blob(x, -56, 24, 34, 17, '#ff8a2a'); blob(x, -58, 24, 17, 9, '#ffe98a'); }); part(x, 'M-116 58L-30 38L16 12L32 24L4 54L-40 66L-112 78Z', hide, 7); fangs(x, [[-98, 58], [-74, 52], [-50, 47]], 15, -18, horn); }
-    else { part(x, 'M-110 4L10 6L32 18L8 36L-36 38L-106 34Z', '#571a33', 7); part(x, 'M-112 30L-34 26L14 12L32 18L4 42L-40 48L-108 48Z', hide, 7); fangs(x, [[-82, 30], [-52, 28]], 14, -15, horn); }
+    if (on) { part(x, 'M-104 0L20 -4L26 34L-20 46L-96 54Z', '#571a33', 7, () => { blob(x, -56, 24, 34, 17, '#ff8a2a'); blob(x, -58, 24, 17, 9, '#ffe98a'); }); part(x, 'M-116 58L-30 38L16 12L32 24L4 54L-40 66L-112 78Z', hide, 7); fangs(x, [[-98, 58], [-74, 52], [-50, 47]], 15, -18, tooth); }
+    else { part(x, 'M-110 4L10 6L32 18L8 36L-36 38L-106 34Z', '#571a33', 7); part(x, 'M-112 30L-34 26L14 12L32 18L4 42L-40 48L-108 48Z', hide, 7); fangs(x, [[-82, 30], [-52, 28]], 14, -15, tooth); }
     part(x, 'M46 2L44 -26L18 -46L-14 -42L-40 -22L-112 -20L-132 -6L-122 12L-50 4L4 16Z', hide, 8, () => { part(x, 'M60 -40L60 30L-10 24L30 -10Z', deep, 0); part(x, 'M-124 -24L-40 -28L-20 -16L-110 -10Z', light, 0); }); for (const d of [`M-106 -19L-92 ${-44 - mean * 6}L-80 -19Z`, 'M-74 -18L-58 -52L-46 -20Z'].slice(0, mean ? 2 : 1)) part(x, d, horn, 6);
-    fangs(x, [[-112, 10], [-88, 8], [-64, 6], [-40, 6]], 15, 19, horn);
+    fangs(x, [[-112, 10], [-88, 8], [-64, 6], [-40, 6]], 15, 19, tooth);
     glare(x, -4, -14, 22, 13, '#ffd23a', hide); if (dressed) bossHat(x, -2, -46, .8, -.1); x.restore(); }
 });
 const DRAGON = [0, 1, 2].map(f => [-1, 0, 1, 2, 3].map(lit => dragonAt(f, lit)));
@@ -1038,11 +1061,19 @@ function twinkle(c, x, y, w, h, size, shift = 0) {
     c.beginPath(); c.moveTo(a, b - n); c.lineTo(a + k, b - k); c.lineTo(a + n, b); c.lineTo(a + k, b + k); c.lineTo(a, b + n); c.lineTo(a - k, b + k); c.lineTo(a - n, b); c.lineTo(a - k, b - k); c.fill();
   }
 }
-const monster = (sp, tier, f, lit) => tier === 3 ? foil(coat(sp, tier, f, lit)) : coat(sp, tier, f, lit);
+const wingFoil = (f, tier) => once(`wing${f},${tier}`, () => { const im = pixels(special(2, f, -1, 'wing', false, tier)), d = im.data; for (let i = 0; i < d.length; i += 4) { const on = d[i + 1] > 200 && d[i] < 60 && d[i + 2] < 60; d[i] = d[i + 1] = d[i + 2] = 208; d[i + 3] = on ? 255 : 0; } const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').putImageData(im, 0, 0); return c; });
+const shiny = new Map(), PASTEL = ['#ff9db5', '#ffc98a', '#fff0a0', '#a5f2c4', '#9be2ff', '#b3bbff', '#eeaeff'];
+function underWings(img, f, tier) {
+  let q = shiny.get(img); const tick = foilTick(); if (!q) shiny.set(img, q = {o: blank(img), tick: -1}); if (q.tick === tick) return q.o; q.tick = tick;
+  const x = q.o.getContext('2d'); x.clearRect(0, 0, img.width, img.height); x.drawImage(img, 0, 0); const w = img.width, a = q.a ??= blank(img), y = a.getContext('2d'), n = 24, c = y.createLinearGradient(w * .5, 0, w * 1.05, img.height * .62); y.globalCompositeOperation = 'source-over'; y.clearRect(0, 0, w, img.height); y.drawImage(wingFoil(f, tier), 0, 0); y.globalCompositeOperation = 'source-in';
+  for (let i = 0; i < n; i++) { const p = PASTEL[(i + (tick >> 1)) % 7]; c.addColorStop(i / n, p); c.addColorStop((i + .999) / n, p); } y.fillStyle = c; y.fillRect(0, 0, w, img.height); x.drawImage(a, 0, 0); return q.o;
+}
+const shown = (sp, tier, f, img) => tier === 3 ? foil(img) : sp === 2 ? underWings(img, f, tier) : img;
+const monster = (sp, tier, f, lit) => shown(sp, tier, f, coat(sp, tier, f, lit));
 // The jersey and hat on their own, so they go over any colour: whatever changes when the monster is drawn dressed
 const clothes = (sp, f, tier = 0) => once(`worn${sp},${f},${tier}`, () => { const worn = pixels(special(sp, f, -1, '', true, tier)), a = worn.data, b = pixels(rawArt(sp, f, -1, tier)).data; for (let i = 0; i < a.length; i += 4) if (a[i] === b[i] && a[i + 1] === b[i + 1] && a[i + 2] === b[i + 2] && a[i + 3] === b[i + 3]) a[i + 3] = 0; const c = blank(rawArt(sp, f)); c.getContext('2d').putImageData(worn, 0, 0); return c; });
 const outfit = (sp, f, tier = 0) => once(`whole${sp},${f},${tier}`, () => { const c = blank(rawArt(sp, f)), x = c.getContext('2d'); x.drawImage(rawArt(sp, f, -1, tier), 0, 0); x.drawImage(clothes(sp, f, tier), 0, 0); return c; });
-const spOf = b => BOSSES.indexOf(b.B), bossCoat = b => coat(spOf(b), b.tier, spOf(b) === 2 ? b.frame % 3 : b.frame, b.head), bossPicture = b => b.tier === 3 ? foil(bossCoat(b)) : bossCoat(b);
+const spOf = b => BOSSES.indexOf(b.B), bossCoat = b => coat(spOf(b), b.tier, spOf(b) === 2 ? b.frame % 3 : b.frame, b.head), bossPicture = b => shown(spOf(b), b.tier, spOf(b) === 2 ? b.frame % 3 : b.frame, bossCoat(b));
 // Get the next round's colours ready a drawing at a time, so nothing stutters when the boss arrives
 const warmUp = () => { const t = tierNow(), sp = (state.street - 1) % 3; if (!t) return; for (let f = 0; f < [3, 4, 3][sp]; f++) for (const lit of sp === 2 ? [-1, 0, 1, 2, 3] : [-1]) if (!coats[[sp, t, f, lit].join()]) { coat(sp, t, f, lit); return; } };
 // Their shots: an empty slab that spins like a ninja star, and upright holo cards
@@ -1059,7 +1090,7 @@ const CUBE = [0, 1].map(k => { const c = document.createElement('canvas'); c.wid
 const CUBE_LIGHT = (() => { const c = document.createElement('canvas'); c.width = c.height = 36; const x = c.getContext('2d'); x.fillStyle = '#fff';
   x.globalCompositeOperation = 'source-over'; for (const [n, a] of [[3, .15], [2, .25], [1, .4], [0, .6]]) { x.globalAlpha = a; for (let j = -n; j <= 26 + n; j++) { const from = Math.max(0, 8 - Math.max(0, j)), to = 26 - Math.max(0, j - 18); x.fillRect(5 + from - n, 5 + j, to - from + 1 + n * 2, 1); } }
   return c; })();
-// A power-up vehicle keeps its own colours and gets a thin yellow outline that blinks.
+// A power-up vehicle keeps its own colours and gets a yellow outline that blinks while it can be taken.
 const rimArt = new Map();
 function rim(img, colour) {
   const key = colour; let m = rimArt.get(img); if (!m) rimArt.set(img, m = {}); if (m[key]) return m[key];
@@ -1355,16 +1386,19 @@ function draw() {
     g.drawImage(street, x, -UP, STREET, H); g.textAlign = 'center'; g.textBaseline = 'middle';
     for (const q of SIGNS) if (x + q.x > -200 && x + q.x < W + 200) { const [text, size] = q[s.signs]; g.font = `800 ${size}px "M PLUS 1p",sans-serif`; g.fillStyle = q.colour; g.fillText(text, x + q.x, q.y - UP); }
   }
-  const lit = s.time * 4 % 1 < .6;
   for (const w of s.wrecks) stamp(SPRITES.tank[0], w.x, TUNE.foes.tank.y, 5);
-  for (const f of s.foes) {
+  const ripe = new Set(s.foes.filter(f => f.power && takeable(f)));
+  const vehicle = f => {
+    const now = ripe.has(f), lit = now && s.time * 7 % 1 < .6;
     if (f.kind === 'truck') {
       const parts = art => { g.save(); g.translate(f.x + 35 - 38 * Math.cos(f.tilt), f.y + 2 - 38 * Math.sin(f.tilt)); g.rotate(f.tilt); stamp(art(SPRITES.launcher[f.phase === 'fire' ? f.wait * 12 & 1 : 0]), 0, 0); g.restore(); stamp(art(SPRITES.truckBase), f.x, f.y + 20); };
-      if (f.power && lit) parts(i => rim(i, '#ffe11a')); parts(i => i);
-    } else { const i = picture(f); if (f.power && lit) stamp(rim(i, '#ffe11a'), f.x, f.y); stamp(i, f.x, f.y); }
+      if (lit) parts(i => rim(i, '#ffe11a')); parts(i => i);
+    } else { const i = picture(f); if (lit) stamp(rim(i, '#ffe11a'), f.x, f.y); stamp(i, f.x, f.y); }
     if (f.power) stamp(BADGE[POWERS[f.kind].id], f.x + (f.kind === 'truck' ? 60 : 0), f.y + (f.kind === 'jet' ? 72 : -78) + 6 * Math.sin(s.time * 8), undefined, 3.5);
-    if (f.power && f.x < W - 60) outlined(POWERS[f.kind].call, Math.max(190, f.x), f.y + (f.kind === 'jet' ? 138 : -152), 40, POWERS[f.kind].colour);
-  }
+    if (f.power && f.x < W - 60) outlined(POWERS[f.kind].call, Math.max(190, f.x), f.y + (f.kind === 'jet' ? 138 : -152), now ? 50 : 36, now ? POWERS[f.kind].colour : '#dfe5f2');
+  };
+  const front = f => ripe.has(f) && f.kind === 'tank';      // he stands over a tank he can stomp, so draw that one in front of him
+  for (const f of s.foes) if (!front(f)) vehicle(f);
   if (s.boss && s.boss.phase !== 'caught') drawBoss(s.boss);
   const h = s.hero;
   if (s.mode !== 'start') {
@@ -1386,6 +1420,7 @@ function draw() {
   if (on('heal')) for (let i = 0; i < 5; i++) {
     const t = (s.time * .8 + i * .2) % 1, x = grid(h.x - 100 + i * 52), y = grid(GROUND - 60 - h.lift - t * 300); g.globalAlpha = 1 - t; g.fillStyle = '#e8352e'; g.fillRect(x - 5, y - 15, 20, 40); g.fillRect(x - 15, y - 5, 40, 20); g.fillStyle = '#fff'; g.fillRect(x, y - 10, 10, 30); g.fillRect(x - 10, y, 30, 10); g.globalAlpha = 1;
   }
+  for (const f of s.foes) if (front(f)) vehicle(f);
   if (s.ally) drawAlly(s.ally);
   for (const q of s.helps) {                            // a recruit's shots have a white edge and tail, so you know they are on your side
     g.fillStyle = '#fff'; for (let i = 1; i < 5; i++) { const n = 18 - i * 3; g.globalAlpha = .8 - i * .16; g.fillRect(grid(q.x - Math.cos(q.d) * i * 26 - n / 2), grid(q.y - Math.sin(q.d) * i * 26 - n / 2), n, n); } g.globalAlpha = 1;
@@ -1599,7 +1634,7 @@ $('levels').innerHTML = `<div class="cols"><div><h2 id="levels-title">CHOOSE YOU
 const SETTINGS = {strength: ['CONTROLLER VISIBILITY', {faint: 'Faint', medium: 'Medium', strong: 'Strong'}], labels: ['LABELS AND ARROWS', {on: 'On', off: 'Off'}], rang: ['BOOMERANG ICON', {on: 'On', off: 'Off'}]};
 const chosen = {strength: 'medium', labels: 'on', rang: 'off'}; try { Object.assign(chosen, JSON.parse(localStorage.getItem('bb-settings'))); } catch {}
 $('settings').innerHTML = `<h2 id="settings-title">SETTINGS</h2><div class="cols">${Object.entries(SETTINGS).map(([k, [title, o]]) =>
-  `<div class="signs ours${k === 'strength' ? ' three' : ''}"><span>${title}</span>${Object.entries(o).map(([v, t]) => neon(`data-set="${k}" data-to="${v}"`, t)).join('')}</div>`).join('')}<div class="signs">${SIGN_SWITCH}</div></div><button id="settings-back">Back</button><p class="stamp">Version: 1 Jan 2027, 23:24 (Japan)</p>`;
+  `<div class="signs ours${k === 'strength' ? ' three' : ''}"><span>${title}</span>${Object.entries(o).map(([v, t]) => neon(`data-set="${k}" data-to="${v}"`, t)).join('')}</div>`).join('')}<div class="signs">${SIGN_SWITCH}</div></div><button id="settings-back">Back</button><p class="stamp">Version: 1 Jan 2027, 23:38 (Japan)</p>`;
 function showSettings() {
   for (const v of ['faint', 'strong']) stage.classList.toggle(v, chosen.strength === v);
   stage.classList.toggle('nolabels', chosen.labels === 'off'); stage.classList.toggle('showrang', chosen.rang === 'on');
@@ -1662,7 +1697,7 @@ const HOW = {
     <p class="goal">Hit Things To Win Card Points. If Your Health Runs Out, Card Points Refill It, As Long As You Have Enough.</p>`,
   Vehicles: () => cells(`<p>White Flashing Ring On The Road: A Missile Will Land There. Move Away!</p>` + [['heli', 'Helicopter', 'Throw Forward, Or Crouch And It Flies Over You', 'Takes 1 Health A Bullet'], ['tank', 'Tank', 'Throw Low Or Stomp', 'Takes 2 Health A Shot'], ['jet', 'Jet', 'Throw Up, Or Behind You As It Leaves', 'Takes 3 Health A Missile'], ['truck', 'Missile Truck', 'Throw Low, Crouch Or Step Back', 'Takes 4 Health A Missile']]
     .map(([k, n, t, d]) => cell(SPRITES[k][0] || SPRITES[k], n, t, d)).join('')),
-  'Power-Ups': () => cells(`<p>Vehicles With A Flashing Outline Carry A Power-Up. Each One Lasts 10 Seconds.</p>` + [['heli', 'Helicopter'], ['tank', 'Tank'], ['jet', 'Jet'], ['truck', 'Missile Truck']]
+  'Power-Ups': () => cells(`<p>Vehicles With A Badge Carry A Power-Up. When One Flashes, Hit It! Each Power-Up Lasts 10 Seconds.</p>` + [['heli', 'Helicopter'], ['tank', 'Tank'], ['jet', 'Jet'], ['truck', 'Missile Truck']]
     .map(([k, n]) => cell(BADGE[POWERS[k].id], POWERS[k].name, POWERS[k].does, `${n}: ${POWERS[k].how}`, true)).join('')),
   Bosses: () => cells(`<p>A ${BEASTS.full} Ends Every Round. They Return In Silver, Gold And Foil!</p>` + [[BUTTERFLY[0], '1. Beat The Boss', 'One Hit Per Throw', 'Jump, Crouch, Or Knock Its Shots Down'], [CUBE[0], '2. Pull It In', 'Card Points Pull It Halfway', 'No Points? You Have To Tap Even More'],
     [BADGE.speed, '3. Rapid Tap To Capture', touch ? 'Hit The Capture Button' : 'Hit The Space Key', 'Tap Too Slowly And The Boss Escapes'], [BIG_CARD, '4. Recruit It', 'Call It In Later For Help', `Costs ${TUNE.recruit.cost} Card Points, Then It Rests`]].map(q => cell(...q, true)).join('')),
@@ -1729,7 +1764,7 @@ function frame(now) {
   draw(); requestAnimationFrame(frame);
 }
 addEventListener('resize', fit); fit(); showUi(); document.fonts?.load('italic 900 40px Archivo').catch(() => {});
-window.BB = {state, input, step, throwBoomerang, jump, stomp, spawn, hurt, showHow, BOSSES, BUTTERFLY, TURTLE, DRAGON, callIn, canCall, openRecruits, coat, monster, outfit, clothes, drawAlly, level, get recruits() { return recruits; }, set recruits(q) { recruits = q; }, startBoss, bossHit, capture, showUi, TUNE, LEVELS};   // for testing and tuning from the browser console
+window.BB = {takeable, state, input, step, throwBoomerang, jump, stomp, spawn, hurt, showHow, BOSSES, BUTTERFLY, TURTLE, DRAGON, callIn, canCall, openRecruits, coat, monster, outfit, clothes, drawAlly, level, get recruits() { return recruits; }, set recruits(q) { recruits = q; }, startBoss, bossHit, capture, showUi, TUNE, LEVELS};   // for testing and tuning from the browser console
 
 // Keep the chosen level and signs if a new version loads.
 const hot = window.claude?.hot;
