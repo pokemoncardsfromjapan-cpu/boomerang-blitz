@@ -127,8 +127,8 @@ h1{font:italic 900 clamp(34px,8.5cqmin,64px)/1.05 Archivo,system-ui,sans-serif;m
 @container stage (max-width:560px) and (max-height:620px){#how{padding:6px 12px;gap:4px}#how p{font-size:14.5px;line-height:1.25}#how h3{font-size:16px}.foes{font-size:13.5px;padding:5px;gap:3px 10px}.foes img{height:28px;margin-bottom:0}}
 .stamp{margin:0;font-size:13px;color:#cfe3ff;opacity:.85}
 /* call in a recruit: the button during play, then the screen. --u is one pixel of a 1560 by 720 drawing */
-#call{position:absolute;z-index:2;left:50%;top:max(38px,8.4cqh);transform:translateX(-50%) scale(.74);transform-origin:50% 0;opacity:.6;min-height:46px;padding:5px 18px 6px;border-radius:14px;background:#0a0f2ce0;border:3px solid #ffe14a;box-shadow:0 0 12px 2px #ffe14a99;color:#ffe14a;font:italic 900 17px/1.1 Archivo,system-ui,sans-serif;touch-action:none;white-space:nowrap}
-#call.new{animation:call-in 2.4s both}@keyframes call-in{0%{transform:translate(-50%,13cqh) scale(.6);opacity:0}8%,24%,40%{transform:translate(-50%,13cqh) scale(1.5);opacity:1}16%,32%{transform:translate(-50%,13cqh) scale(1.38);opacity:1}72%{transform:translate(-50%,13cqh) scale(1.45);opacity:1}100%{transform:translateX(-50%) scale(.74);opacity:.6}}
+#call{position:absolute;z-index:2;left:50%;bottom:max(4px,var(--ib));transform:translateX(-50%) scale(.74);transform-origin:50% 100%;opacity:.6;min-height:46px;padding:5px 18px 6px;border-radius:14px;background:#0a0f2ce0;border:3px solid #ffe14a;box-shadow:0 0 12px 2px #ffe14a99;color:#ffe14a;font:italic 900 17px/1.1 Archivo,system-ui,sans-serif;touch-action:none;white-space:nowrap}
+#call.new{animation:call-in 2.4s both}@keyframes call-in{0%{transform:translate(-50%,-4cqh) scale(.6);opacity:0}8%,24%,40%{transform:translate(-50%,-4cqh) scale(1.25);opacity:1}16%,32%{transform:translate(-50%,-4cqh) scale(1.15);opacity:1}72%{transform:translate(-50%,-4cqh) scale(1.2);opacity:1}100%{transform:translateX(-50%) scale(.74);opacity:.6}}
 #call b{display:block;font-weight:900}#call span{font-size:13.5px;color:#fff}
 #panel:has(#recruits:not([hidden])){background:linear-gradient(#0a1036,#0a1036 11%,#0a1036e0 18%)}
 #recruits{--u:min((100cqw - var(--il) - var(--ir) - 8px)/1560,(100cqh - 6px)/720);margin:auto;width:calc(1520*var(--u));display:grid;gap:calc(12*var(--u));font-family:Archivo,system-ui,sans-serif;font-style:italic;text-align:center}
@@ -523,9 +523,9 @@ const BOSSES = [
       {name: 'Shell Shot!', warn: .6, shell: true, at: [1.3], lasts: 2.9, rest: 1, go: b => shoot('slab', b.x - 110, LOW - 8, 400, 2)},
     ],
     step(b, dt) {
-      if (b.dazed > 0) { b.dazed -= dt; b.frame = state.time * 3 & 1; return; }      // knocked out of its shell, seeing stars
+      if (b.dazed > 0) { b.dazed -= dt; b.frame = walk(b.x); return; }      // knocked out of its shell, seeing stars
       fight(b, dt); b.guard = b.act?.shell && !b.warn && b.phase === 'fight' ? 1 : 0;
-      b.frame = b.guard ? 3 : b.act && !b.act.shell && (b.warn || b.actT < .25) ? 2 : state.time * 3 & 1;
+      b.frame = b.guard ? [3, 5][gait(b.x) & 1] : b.act && !b.act.shell && (b.warn || b.actT < .25) ? 2 : walk(b.x);
       if (b.phase === 'fight' && !b.guard) b.x = 1040 + 50 * Math.sin((b.sway = (b.sway || 0) + dt) * .9);
     }},
   {name: 'dragon', names: ['Tridragon', 'Silvagron', 'Goldragon', 'Holodragon'], x: 1010, w: 280, h: 400, top: 300, feet: 245, more: 5, prize: 150,
@@ -745,7 +745,6 @@ function step(dt) {
     if (r.trick && !r.turn && !r.praised && r.t >= .15) { r.praised = true; say('Trick Shot!', r.trick.x, r.trick.y, '#ff8df5', 50); }
     r.trail.push({x: r.x, y: r.y}); if (r.trail.length > 16) r.trail.shift();
     for (const f of s.foes) if (!f.gone && touches(r, T.boomerang.radius, f)) {
-      if (f.power && f.kind === 'tank') { if (!r.clank) { r.clank = true; say('Stomp It!', f.x, f.y - 150, POWERS.tank.colour, 54); burst(f.x - 50, f.y, ['#7fdcff', '#fff'], 7); } continue; }      // the shield tank shrugs off throws
       f.gone = true; burst(f.x, f.y, FIRE, 12); score(T.foes[f.kind].points, f.x, f.y - 50); trick(f);
       reward(f, f.kind === 'jet' ? r.lane === 'up' : f.kind === 'heli' ? r.air : f.kind === 'truck' && f.stop + (f.phase === 'aim') < 2);
     }
@@ -955,19 +954,22 @@ const turtleAt = f => bossArt(520, 440, x => {
   x.translate(0, 20);                                   // his feet sit at y 180 in the picture
   const skin = '#667f3c', dark = '#3f5529', light = '#8fa355', belly = '#b9a473', bellyDark = '#85714a', horn = '#fff3cf';
   const leg = (a, up, far) => { x.save(); x.translate(a, -up); part(x, 'M-6 84L54 78L74 112L66 148L72 178L-34 178L-38 158L-8 140Z', far ? dark : skin, 8, () => { if (!far) { part(x, 'M40 70L90 90L80 190L50 180L56 130Z', dark, 0); for (const [a, b] of [[8, 102], [28, 118], [10, 134]]) { x.fillStyle = light; x.fillRect(a, b, 11, 9); } } }); toes(x, [[-34, 166], [-14, 166], [8, 166]], 17, 16); x.restore(); };
-  if (f === 3) {                                        // tucked in: a spiked shell on the road, with eyes burning in the dark
+  if (f === 3 || f === 5) {                             // tucked in
+    for (const [a, up] of [[-78, f === 3 ? 22 : 0], [84, f === 5 ? 22 : 0]]) { x.save(); x.translate(a - up / 2, -up); part(x, 'M-30 110L28 110L40 182L-46 182L-40 156Z', skin, 8); toes(x, [[-34, 170], [-14, 170], [8, 170]], 18, 14); x.restore(); }
+  }
+  if (f === 3 || f === 5) {                             x.translate(0, -24);      // the shell on top of them,: a spiked shell on the road, with eyes burning in the dark
     cardShell(x, 'M-112 146L-104 60L-60 -8L20 -38L96 -18L150 50L164 146L120 164L-70 164Z', 24, 66, [[-40, -14, -4, -30, -40, -62], [22, -36, 62, -28, 56, -80], [92, -18, 122, 14, 140, -44], [140, 38, 158, 84, 200, 38]]);
     part(x, 'M-132 110L-118 46L-76 20L-24 34L2 84L-2 150L-40 166L-118 160Z', dark, 9, () => part(x, 'M-116 110L-104 62L-72 40L-34 50L-16 88L-20 140L-100 146Z', '#10231c', 0));
     glare(x, -92, 94, 15, 15, '#ff6a2a', '#10231c', -1); glare(x, -48, 92, 20, 17, '#ff6a2a', '#10231c', 1);
     fangs(x, [[-94, 128], [-70, 126], [-46, 128]], 18, 18); return;
   }
   part(x, 'M96 112L150 120L204 158L140 158L92 150Z', dark, 8); if (mean) fangs(x, [[140, 122], [166, 136]], 20, -20);      // spiked tail
-  leg(-58, f === 1 ? 14 : 0, true);
+  leg(f === 1 ? -70 : -58, f === 1 ? 18 : 0, true);
   cardShell(x, 'M-24 -84L30 -124L92 -122L146 -76L176 0L170 84L122 142L40 156L-10 120Z', 74, 16, [[14, -112, 52, -124, 26, -164], [78, -124, 114, -104, 120, -162], [134, -88, 156, -52, 192, -106], [166, -28, 176, 12, 216, -22], [174, 50, 160, 92, 208, 88], ...[[48, -126, 80, -126, 74, -158], [112, -108, 138, -84, 152, -130], [154, -58, 168, -30, 200, -62], [172, 12, 172, 46, 210, 30]].slice(0, step4(0, 0, 0, 4))]);      // no spikes at first, then 3, 5 and 9
   part(x, 'M-92 6L-62 -52L10 -66L54 -30L62 50L44 124L-8 148L-64 142L-94 84Z', dressed ? JERSEY : belly, 8, () => {
     if (dressed) { wire(x, 'M-110 92L80 92', '#fff', 34); wire(x, 'M-110 92L80 92', BAND, 13); return; }
     part(x, 'M20 -80L80 -40L70 130L0 160L26 60Z', bellyDark, 0); for (const d of ['M-110 14L70 14', 'M-110 54L70 54', 'M-110 94L70 94', 'M-22 -70L-22 150']) wire(x, d, bellyDark, 9); });
-  leg(12, 0, false);
+  leg(f === 4 ? 0 : 12, f === 4 ? 18 : 0, false);
   // far arm, claws out
   part(x, 'M-58 -46L-112 -34L-158 10L-176 56L-150 82L-112 74L-98 40L-54 30Z', dark, 8); claw(x, [[-162, 74], [-140, 82], [-118, 76]], 18, 24, horn);
   // neck, mouth and lower jaw, then the skull with its hooked beak
@@ -984,7 +986,9 @@ const turtleAt = f => bossArt(520, 440, x => {
     part(x, 'M-8 -6L-14 -42L28 -50L58 -96L92 -112L108 -84L88 -40L48 2L18 12Z', skin, 8); fangs(x, [[72, -98], [90, -106]], 15, -20);
   } else { for (const d of ['M4 -54L24 -94L44 -54Z', 'M58 -46L100 -64L74 -10Z'].slice(0, Math.max(0, mean - 1))) part(x, d, '#e9d9a4', 7); part(x, 'M-22 -44L20 -64L66 -48L78 0L58 48L22 92L-24 106L-52 88L-48 56L-14 38L-24 0Z', skin, 8, () => { part(x, 'M50 -60L90 0L60 60L20 110L-30 116L-34 92L10 76L42 30L54 -10Z', dark, 0); for (const [a, b] of [[4, -36], [26, -18], [8, 4], [-6, 72], [18, 46]]) { x.fillStyle = light; x.fillRect(a, b, 11, 9); } }); claw(x, [[-44, 92], [-22, 104], [2, 102]], 18, 26, horn); }
 });
-const TURTLE = [0, 1, 2, 3].map(turtleAt);
+const TURTLE = [0, 1, 2, 3, 4, 5].map(turtleAt);
+// Which step he is on: it follows the road passing under him (x + scroll), so his feet never slide
+const gait = x => (state.scroll + x) / 24 & 3, walk = x => [1, 0, 4, 0][gait(x)];
 
 // ---- Boss 3: the three-headed dragon. Plain red-brown to start with, so the foil one is a real step up. Each head has its own crest colour
 const HEADS = [[-150, -30], [-116, -130], [66, -190]];
@@ -1081,7 +1085,7 @@ const clothes = (sp, f, tier = 0) => once(`worn${sp},${f},${tier}`, () => { cons
 const outfit = (sp, f, tier = 0) => once(`whole${sp},${f},${tier}`, () => { const c = blank(rawArt(sp, f)), x = c.getContext('2d'); x.drawImage(rawArt(sp, f, -1, tier), 0, 0); x.drawImage(clothes(sp, f, tier), 0, 0); return c; });
 const spOf = b => BOSSES.indexOf(b.B), bossCoat = b => coat(spOf(b), b.tier, spOf(b) === 2 ? b.frame % 3 : b.frame, b.head), bossPicture = b => shown(spOf(b), b.tier, spOf(b) === 2 ? b.frame % 3 : b.frame, bossCoat(b));
 // Get the next round's colours ready a drawing at a time, so nothing stutters when the boss arrives
-const warmUp = () => { const t = tierNow(), sp = (state.street - 1) % 3; if (!t) return; for (let f = 0; f < [3, 4, 3][sp]; f++) for (const lit of sp === 2 ? [-1, 0, 1, 2, 3] : [-1]) if (!coats[[sp, t, f, lit].join()]) { coat(sp, t, f, lit); return; } };
+const warmUp = () => { const t = tierNow(), sp = (state.street - 1) % 3; if (!t) return; for (let f = 0; f < [3, 6, 3][sp]; f++) for (const lit of sp === 2 ? [-1, 0, 1, 2, 3] : [-1]) if (!coats[[sp, t, f, lit].join()]) { coat(sp, t, f, lit); return; } };
 // Their shots: an empty slab that spins like a ninja star, and upright holo cards
 SPRITES.slab = sprite(9, 12, [['#d5f0fa', 0, 0, 9, 12], [WH, 1, 1, 7, 2], [RD, 1, 1, 7, 1], ['#9fd3e6', 2, 4, 5, 7]]);
 SPRITES.ray = HOLO.map(c => sprite(8, 11, [[WH, 0, 0, 8, 11], [c, 1, 1, 6, 9], [WH, 2, 2, 4, 3], ['#8fa0d8', 3, 3, 2, 1], [WH, 2, 7, 4, 1]]));
@@ -1324,7 +1328,7 @@ function outlined(text, x, y, size, fill, align = 'center') {
 const pinkOnes = new Map();
 const pinkArt = img => { let c = pinkOnes.get(img); if (!c) { c = blank(img); const q = c.getContext('2d'); q.drawImage(img, 0, 0); q.globalCompositeOperation = 'source-atop'; q.globalAlpha = .6; q.fillStyle = '#ff1fa8'; q.fillRect(0, 0, c.width, c.height); pinkOnes.set(img, c); } return c; };
 function drawBoss(b) {
-  if (b.frame === 3 && b.guard && !b.squat) { const k = TUNE.shell.size; g.save(); g.translate(b.x * (1 - k), GROUND * (1 - k)); g.scale(k, k); b.squat = true; drawBoss(b); b.squat = false; g.restore(); return; }      // tucked in, it sits low enough to jump on
+  if ((b.frame === 3 || b.frame === 5) && b.guard && !b.squat) { const k = TUNE.shell.size; g.save(); g.translate(b.x * (1 - k), GROUND * (1 - k)); g.scale(k, k); b.squat = true; drawBoss(b); b.squat = false; g.restore(); return; }      // tucked in, it sits low enough to jump on
   const size = b.size ?? 1, z = BPX * size, shake = b.hurtT < .2 || b.phase === 'pull' ? (state.time * 30 & 1) * 6 - 3 : 0, img = bossPicture(b), x = b.x + shake;
   g.imageSmoothingEnabled = b.phase === 'caught';      // shrunk to fit the cube
   if (b.warn && b.phase === 'fight' && state.time * 9 % 1 < .6) { const q = rim(bossCoat(b), '#ffe11a'); for (const [u, v] of [[-3, 0], [3, 0], [0, -3], [0, 3]]) stamp(q, x + u, b.y + v, undefined, z); }
@@ -1341,7 +1345,7 @@ function drawBoss(b) {
 }
 // A recruit: in his jersey and hat, turned round to face the enemy, with a thin white edge
 function drawAlly(a) {
-  const f = a.sp === 0 ? [0, 1, 2, 1][state.time * 11 & 3] : a.sp === 1 ? state.time * 5 & 1 : state.time * 5 % 3 | 0, z = BPX * ALLY[a.sp].size, kick = Math.max(0, .15 - (a.t - (a.kick ?? -9))) * 160;
+  const f = a.sp === 0 ? [0, 1, 2, 1][state.time * 11 & 3] : a.sp === 1 ? walk(a.x) : state.time * 5 % 3 | 0, z = BPX * ALLY[a.sp].size, kick = Math.max(0, .15 - (a.t - (a.kick ?? -9))) * 160;
   g.save(); g.translate(a.x + kick, a.y); g.scale(a.t > TUNE.recruit.time ? 1 : -1, 1); g.imageSmoothingEnabled = false;
   stamp(rim(outfit(a.sp, f, a.tier), '#fff'), 0, 0, undefined, z); stamp(a.flash < .12 ? glow(outfit(a.sp, f, a.tier), '#fff') : monster(a.sp, a.tier, f), 0, 0, undefined, z); stamp(clothes(a.sp, f, a.tier), 0, 0, undefined, z); g.imageSmoothingEnabled = false; g.restore();
   if (a.tier === 3) twinkle(g, a.x, a.y, 300, 260, 34);
@@ -1640,7 +1644,7 @@ $('levels').innerHTML = `<div class="cols"><div><h2 id="levels-title">CHOOSE YOU
 const SETTINGS = {strength: ['CONTROLLER VISIBILITY', {faint: 'Faint', medium: 'Medium', strong: 'Strong'}], labels: ['LABELS AND ARROWS', {on: 'On', off: 'Off'}], rang: ['BOOMERANG ICON', {on: 'On', off: 'Off'}]};
 const chosen = {strength: 'medium', labels: 'on', rang: 'off'}; try { Object.assign(chosen, JSON.parse(localStorage.getItem('bb-settings'))); } catch {}
 $('settings').innerHTML = `<h2 id="settings-title">SETTINGS</h2><div class="cols">${Object.entries(SETTINGS).map(([k, [title, o]]) =>
-  `<div class="signs ours${k === 'strength' ? ' three' : ''}"><span>${title}</span>${Object.entries(o).map(([v, t]) => neon(`data-set="${k}" data-to="${v}"`, t)).join('')}</div>`).join('')}<div class="signs">${SIGN_SWITCH}</div></div><button id="settings-back">Back</button><p class="stamp">Version: 2 Jan 2027, 06:09 (Japan)</p>`;
+  `<div class="signs ours${k === 'strength' ? ' three' : ''}"><span>${title}</span>${Object.entries(o).map(([v, t]) => neon(`data-set="${k}" data-to="${v}"`, t)).join('')}</div>`).join('')}<div class="signs">${SIGN_SWITCH}</div></div><button id="settings-back">Back</button><p class="stamp">Version: 2 Jan 2027, 06:49 (Japan)</p>`;
 function showSettings() {
   for (const v of ['faint', 'strong']) stage.classList.toggle(v, chosen.strength === v);
   stage.classList.toggle('nolabels', chosen.labels === 'off'); stage.classList.toggle('showrang', chosen.rang === 'on');
