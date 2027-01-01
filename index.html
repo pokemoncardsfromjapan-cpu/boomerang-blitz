@@ -219,6 +219,8 @@ const TUNE = {
   hero: {minX: 105, maxX: 720, bossX: 560, speed: 470, accel: 3600, size: 1.25, crouchWalk: .5, stop: 2, stopRefill: .35, tall: 362, half: 60},
   boomerang: {reach: 640, time: 0.95, upTime: 0.64, top: 60, radius: 34, buffer: 0.25},
   stomp: {time: 0.34, slam: 0.12, reach: 60},            // the foot lands at slam; reach is added to half the tank
+  // The turtle in its shell: how near he must be to kick it or jump on it, the height of its top, and what getting it out is worth
+  shell: {kick: 260, jump: 420, top: 172, air: .24, edge: 165, hits: 3, dazed: 1.6, size: .76},
   jump: {speed: 940, gravity: 2500, buffer: 0.12, clear: 70},   // clear = height that beats a bomb blast
   lanes: {high: 125, mid: 432, low: 582},
   missile: {flight: 1.75, blast: 90, damage: 3},      // the jet's: a straight 45 degree path, always level
@@ -277,7 +279,7 @@ const SHOP = {
 /* ---------- State ---------- */
 const state = {
   mode: 'start', level: 'normal', signs: 'ja', rescue: -1, power: {speed: 0, shield: 0, heal: 0, double: 0}, banner: null, boss: null, road: 0, pace: 1, street: 1, caught: 0, time: 0, scroll: 0, score: 0, damage: 0,
-  hero: {x: 300, v: 0, duck: 0, walk: 0, still: 2, spent: false, lift: 0, vy: 0, jumpAsk: 9, stompT: 9, throwT: 9, catchT: 9, hurtT: 9},
+  hero: {x: 300, v: 0, duck: 0, walk: 0, still: 2, spent: false, lift: 0, vy: 0, jumpAsk: 9, stompT: 9, throwT: 9, catchT: 9, hurtT: 9, kickT: 9, pounce: null, toss: 0},
   rang: null, queued: null, foes: [], shots: [], bombs: [], bits: [], words: [], wrecks: [], cards: [], note: 0, ko: -1,
   nextFoe: 0.6, foeIndex: 0, ally: null, helps: [], called: false,
 };
@@ -316,8 +318,31 @@ function throwBoomerang(lane) {
 // Stomp: a raised foot that slams down. Pressed in the air, he drops fast and stomps as he lands.
 const stomp = () => {
   const h = state.hero; if (state.mode !== 'play' || h.stompT < TUNE.stomp.time || capturing()) return;
-  if (h.lift > 0) { h.vy = -1500; h.slam = true; } else h.stompT = 0;
+  const b = state.boss, near = b?.guard && b.phase === 'fight' ? b.x - h.x : 999;
+  if (h.pounce || h.toss > 0) return;
+  if (h.lift > 0 && Math.abs(near) < TUNE.shell.jump) { h.pounce = {t: 0, x: h.x, lift: h.lift}; h.vy = 0; }      // close enough: he lands right on top
+  else if (h.lift > 0) { h.vy = -1500; h.slam = true; }
+  else if (near < TUNE.shell.kick) { h.stompT = 9; h.kickT = 0; h.kicked = false; }
+  else h.stompT = 0;
 };
+// Out of its shell: it counts as a few hits and leaves the turtle dazed, so throws work on it again
+function crackShell(b) {
+  if (b?.phase !== 'fight') return; const k = TUNE.shell;
+  b.guard = 0; b.act = null; b.warn = 0; b.wait = .6; b.dazed = k.dazed; state.shellTrick = true; say('Shell Shocked!', b.x - 40, b.y - 265, '#ffe11a', 54); burst(b.x - 60, b.y + 20, ['#ffe11a', '#fff', '#8fe05a'], 16); bossHit(k.hits);
+}
+// The flight onto the shell, the bounce back off it, and the kick
+function stepShell(dt) {
+  const h = state.hero, b = state.boss, k = TUNE.shell; h.kickT += dt;
+  if (h.pounce && b) {
+    const p = h.pounce, e = Math.min(1, (p.t += dt) / k.air); h.v = 0; h.vy = 0; h.x = lerp(p.x, b.x - 15, e); h.lift = lerp(p.lift, k.top, e) + 110 * Math.sin(Math.PI * e);
+    if (e >= 1) { h.pounce = null; h.vy = 620; h.toss = .55; crackShell(b); }
+  }
+  if (h.toss > 0) { h.toss -= dt; h.v = -560; }
+  if (!h.kicked && h.kickT >= .1 && h.kickT < .3) {
+    h.kicked = true; if (!b || b.phase !== 'fight') return;
+    if (b.guard && !b.shot) crackShell(b); else if (b.guard) { say('Too Late!', b.x - 150, b.y - 110, '#fff'); burst(b.x - 90, b.y + 60, ['#fff', '#9be6ff'], 6); }
+  }
+}
 const jump = () => { if (state.mode === 'play' && !capturing()) state.hero.jumpAsk = 0; };
 
 // Out along the chosen height, then a curve home to wherever the hero is now.
@@ -475,10 +500,11 @@ const BOSSES = [
       {name: 'Slab Throw!', warn: .7, at: [0], lasts: .3, rest: 1.3, go: b => shoot('slab', b.x - 110, MID, 360, 2)},
       // All three leave at once. The high one is fastest: crouch, knock the middle one down, then jump the low one
       {name: 'Ninja Slabs!', warn: .9, at: [0], lasts: .3, rest: 2.3, go: b => { shoot('slab', b.x - 110, HIGH, 440, 2); shoot('slab', b.x - 110, MID, 350, 2); shoot('slab', b.x - 110, LOW - 8, 270, 2); }},
-      // Nothing hurts it in there, but a slab still comes skidding out of the arm hole
-      {name: 'Shell Shot!', warn: .6, shell: true, at: [.9], lasts: 1.9, rest: 1, go: b => shoot('slab', b.x - 110, LOW - 8, 400, 2)},
+      // Throws can't hurt it in there. Stomp on top at any time, or kick it from beside, but only before the slab comes skidding out
+      {name: 'Shell Shot!', warn: .6, shell: true, at: [1.3], lasts: 2.9, rest: 1, go: b => shoot('slab', b.x - 110, LOW - 8, 400, 2)},
     ],
     step(b, dt) {
+      if (b.dazed > 0) { b.dazed -= dt; b.frame = state.time * 3 & 1; return; }      // knocked out of its shell, seeing stars
       fight(b, dt); b.guard = b.act?.shell && !b.warn && b.phase === 'fight' ? 1 : 0;
       b.frame = b.guard ? 3 : b.act && !b.act.shell && (b.warn || b.actT < .25) ? 2 : state.time * 3 & 1;
       if (b.phase === 'fight' && !b.guard) b.x = 1040 + 50 * Math.sin((b.sway = (b.sway || 0) + dt) * .9);
@@ -524,7 +550,7 @@ function bossHit(n = 1) {
   if (b.hp > 0) { score(1, b.x - 40, b.y - b.h / 2 - 30); return; }
   score(TUNE.boss.beaten, b.x, b.y - 60); burst(b.x, b.y, FIRE, 16);
   Object.assign(b, {phase: 'beat', t: 0, hurtT: 9, head: -1, act: null, warn: 0, guard: 0, frame: 0, x0: b.x, y0: b.y}); Object.assign(state, {shots: [], rang: null, queued: null, banner: null, rescue: -1, helps: [], ally: null});
-  Object.assign(state.hero, {v: 0, lift: 0, vy: 0, slam: false, stompT: 9, hurtT: 9}); releaseAll(); showUi();
+  Object.assign(state.hero, {v: 0, vy: 0, slam: false, stompT: 9, hurtT: 9, kickT: 9, pounce: null, toss: 0}); releaseAll(); showUi();
 }
 // Card points pull the boss halfway. Every tap of Capture drags it in the rest of the way.
 function capture() {
@@ -534,7 +560,7 @@ function capture() {
 }
 function stepCapture(dt) {
   const s = state, b = s.boss, k = TUNE.boss, h = s.hero, need = k.need[s.level]; b.t += dt; b.tapT += dt;
-  h.x += (200 - h.x) * Math.min(1, dt * 5);
+  h.x += (200 - h.x) * Math.min(1, dt * 5); h.lift = Math.max(0, h.lift - 700 * dt);      // he may still be in the air from the winning hit
   if (b.phase === 'beat') { b.x0 += (960 - b.x0) * Math.min(1, dt * 4); b.y0 += ((b.B.feet ? GROUND - b.B.feet * .75 : 462) - b.y0) * Math.min(1, dt * 4); if (b.t > 2.1) { b.phase = 'pull'; b.t = 0; } }      // a short pause to read what to do
   else if (b.phase === 'pull') {
     const n = Math.min(s.score, k.drain * dt, (k.points - b.fed) * need / k.points); s.score -= n; b.fed += n * k.points / need; b.pull = Math.min(1, b.pull + n * k.points / need);
@@ -629,13 +655,15 @@ function step(dt) {
   const want = dir * T.hero.speed * (low ? T.hero.crouchWalk : 1) * Math.max(on('speed') ? T.power.runSpeed : 1, 1 + (allySpeed() - 1) * .25), change = T.hero.accel * dt;
   h.v += Math.max(-change, Math.min(change, want - h.v));
   h.x += h.v * dt;
-  const edge = s.boss ? T.hero.bossX : T.hero.maxX;      // a boss needs room, so he backs off to give it some
+  const shelled = s.boss?.phase === 'fight' && (s.boss.act?.shell || s.boss.dazed > 0);      // he may run right up to the shell, and over it in the air
+  stepShell(dt); if (capturing()) return;
+  const edge = shelled || h.pounce || h.toss > 0 ? s.boss.x - (h.lift > 60 || h.pounce ? 15 : T.shell.edge) : s.boss ? T.hero.bossX : T.hero.maxX;      // a boss needs room, so he backs off to give it some
   if (h.x < T.hero.minX) { h.x = T.hero.minX; h.v = 0; } else if (h.x > edge) { h.x = Math.max(edge, h.x - (h.v > 0 ? h.v * dt : 0) - 420 * dt); h.v = Math.min(0, h.v); }
 
   // Jump: a press just before landing still counts
   h.jumpAsk += dt;
   if (h.lift === 0 && h.jumpAsk <= T.jump.buffer) { h.vy = T.jump.speed; h.jumpAsk = 9; }
-  if (h.vy || h.lift) {
+  if ((h.vy || h.lift) && !h.pounce) {
     h.vy -= T.jump.gravity * dt; h.lift += h.vy * dt;
     if (h.lift <= 0) { h.lift = 0; h.vy = 0; if (h.slam) { h.slam = false; h.stompT = T.stomp.slam; } }
   }
@@ -1208,6 +1236,7 @@ function drawHero() {
   const d = h.duck * .5, lo = (a, b) => lerp(a, b, d);      // d = how far he has started to bend
   shape(g, [[-40, lo(-100, -66)], [-95, lo(-78, -46)], [-150, -22 + sw * 8 * (1 - d)], [-88, lo(-36, -14)], [-34, lo(-42, -14)]], skin);                  // tail
   for (const k of [-1, 1]) {                                                                                // legs
+    if (k > 0 && h.kickT < .28) { g.save(); g.translate(20, -62); g.rotate(-1.25 * Math.sin(Math.min(1, h.kickT / .2) * Math.PI * .75)); round(g, -22, 0, 46, 66, 14, skin); round(g, -22, 46, 66, 24, 10, skin); g.restore(); continue; }
     const lx = k * lo(24 + sw * 20, 34), st = h.stompT < TUNE.stomp.time, up = st ? (k > 0 ? (h.stompT < TUNE.stomp.slam ? 52 : 0) : 0) : Math.max(0, k * Math.cos(run)) * 14;
     round(g, lx - 24, lo(-64, -50) - up, 46, lo(62, 48), 14, skin); round(g, lx - 24, -18 - up, 64, 22 + (up ? 0 : bob), 10, skin);
   }
@@ -1233,10 +1262,12 @@ function outlined(text, x, y, size, fill, align = 'center') {
 const pinkOnes = new Map();
 const pinkArt = img => { let c = pinkOnes.get(img); if (!c) { c = blank(img); const q = c.getContext('2d'); q.drawImage(img, 0, 0); q.globalCompositeOperation = 'source-atop'; q.globalAlpha = .6; q.fillStyle = '#ff1fa8'; q.fillRect(0, 0, c.width, c.height); pinkOnes.set(img, c); } return c; };
 function drawBoss(b) {
+  if (b.frame === 3 && b.guard && !b.squat) { const k = TUNE.shell.size; g.save(); g.translate(b.x * (1 - k), GROUND * (1 - k)); g.scale(k, k); b.squat = true; drawBoss(b); b.squat = false; g.restore(); return; }      // tucked in, it sits low enough to jump on
   const size = b.size ?? 1, z = BPX * size, shake = b.hurtT < .2 || b.phase === 'pull' ? (state.time * 30 & 1) * 6 - 3 : 0, img = bossPicture(b), x = b.x + shake;
   g.imageSmoothingEnabled = b.phase === 'caught';      // shrunk to fit the cube
   if (b.warn && b.phase === 'fight' && state.time * 9 % 1 < .6) { const q = rim(bossCoat(b), '#ffe11a'); for (const [u, v] of [[-3, 0], [3, 0], [0, -3], [0, 3]]) stamp(q, x + u, b.y + v, undefined, z); }
   if (size > 0) { stamp(b.hurtT < .12 ? glow(bossCoat(b), '#fff') : img, x, b.y, undefined, z); if (b.tier === 3) twinkle(g, x, b.y, img.width * z * .8, img.height * z * .8, 48 * size); } g.imageSmoothingEnabled = false;
+  if (b.dazed > 0 && b.phase === 'fight') for (let i = 0; i < 4; i++) { const a = state.time * 4 + i * Math.PI / 2; star(b.x - 75 + Math.cos(a) * 80, b.y - 130 + Math.sin(a) * 20, 20, a * .6); }
   if (b.phase === 'fight') { g.fillStyle = INK; const y = Math.max(66, b.y - b.B.top); g.fillRect(x - 85, y, 170, 22); g.fillStyle = '#fff'; g.fillRect(x - 80, y + 5, 160, 12); g.fillStyle = '#e8352e'; g.fillRect(x - 80, y + 5, 160 * b.hp / b.max, 12);
     if (b.power) b.power.forEach((q, i) => {
       if (q < .75 || state.time * (q < 1 ? 4 : 7) % 1 > .62) return; const c = headAt(b, i); g.save(); g.beginPath(); g.ellipse(c.x - 2, c.y - 20, 92, 68, 0, 0, 7); g.clip();
@@ -1369,7 +1400,8 @@ function draw() {
     g.fillStyle = INK; g.fillRect(L, y + 10, 252, 14); g.fillStyle = TIER_COLOUR[a.tier]; g.fillRect(L + 3, y + 13, 246 * Math.max(0, 1 - a.t / TUNE.recruit.time), 8);
   }
   if (s.banner && s.rescue < 0 && s.ko < 0) outlined(s.banner.text, W / 2, 180, 76 * Math.min(1, .5 + (s.banner.t - (s.banner.t0 ??= s.banner.t)) * 4), s.banner.colour);
-  // How to beat the wind, until he has done it once
+  // How to beat the shell, and the wind, until he has done it once
+  if (!s.shellTrick && !s.banner && s.rescue < 0 && s.ko < 0 && s.boss?.phase === 'fight' && s.boss.act?.shell) outlined(s.boss.shot ? 'Jump On Top And Stomp!' : 'Run Up And Stomp To Kick It!', W / 2 - 130, 160, 42, '#fff');
   if (!s.trick && !s.banner && s.rescue < 0 && s.ko < 0 && s.boss?.phase === 'fight' && s.boss.act?.wind) outlined((s.boss.lure || 0) < .9 ? 'Crouch To Draw It In' : 'Run Under It And Throw Up!', (s.boss.lure || 0) < .9 ? 400 : Math.min(W - 275, s.boss.x + 470), 160, 42, '#fff');
   if (s.rescue >= 0) { outlined('Saved By Your Cards!', W / 2, 180, 68, '#ffe11a'); outlined(`-${level().health} Card Points`, W / 2, 242, 40, '#fff'); }
   if (capturing() && s.mode !== 'start') drawCapture(s.boss);
@@ -1621,7 +1653,7 @@ $('copy').addEventListener('click', async () => {
 function showGo(name, label) { for (const n of ['start', 'keep', 'again']) $('go-' + n).hidden = n !== name; $('go').setAttribute('aria-label', label); $('change').hidden = name !== 'again'; $('howto').hidden = name === 'again'; $('pause-row').hidden = name !== 'keep'; $('end').textContent = 'End Game'; }
 function newGame() {
   Object.assign(state, {score: 0, damage: 0, ko: -1, rescue: -1, banner: null, boss: null, road: 0, pace: 1, street: 1, caught: 0, power: {speed: 0, shield: 0, heal: 0, double: 0}, rang: null, queued: null, foes: [], shots: [], bombs: [], bits: [], words: [], wrecks: [], cards: [], nextFoe: .6, foeIndex: 0, ally: null, helps: [], called: false}); for (const q of recruits) q.rest = 0;
-  Object.assign(state.hero, {x: 300, v: 0, duck: 0, still: TUNE.hero.stop, spent: false, lift: 0, vy: 0, slam: false, jumpAsk: 9, stompT: 9, throwT: 9, catchT: 9, hurtT: 9});
+  Object.assign(state.hero, {x: 300, v: 0, duck: 0, still: TUNE.hero.stop, spent: false, lift: 0, vy: 0, slam: false, jumpAsk: 9, stompT: 9, throwT: 9, catchT: 9, hurtT: 9, kickT: 9, pounce: null, toss: 0});
 }
 function play() { if (state.mode === 'over') newGame(); releaseAll(); state.mode = 'play'; fit(); document.activeElement?.blur(); showUi(); }
 function pause() {
