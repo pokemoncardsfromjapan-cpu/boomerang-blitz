@@ -157,6 +157,9 @@ h1{font:italic 900 clamp(34px,8.5cqmin,64px)/1.05 Archivo,system-ui,sans-serif;m
 #recruits .kind button[aria-pressed=true]{background:#33459c;border-color:#ffe14a;box-shadow:0 0 0 calc(4*var(--u)) #ffe14a,0 0 calc(24*var(--u)) calc(4*var(--u)) #ffe14a99}
 #recruits .kind button:disabled{background:#1a2456;color:#aab6dd;opacity:1}#recruits :disabled em{color:#aab6dd}
 #recruits .own{position:absolute;right:calc(8*var(--u));top:calc(118*var(--u));background:#fff;color:#1c2b6e;border-radius:99px;padding:calc(3*var(--u)) calc(11*var(--u));font-size:calc(23*var(--u))}
+#recruits .kind button.asleep{background:#1a2456;color:#aab6dd}#recruits .asleep em{color:#9be6ff}
+#wake{flex:1;display:flex;flex-wrap:wrap;gap:calc(10*var(--u));align-items:center;justify-content:center;color:#cfe0ff;font-size:max(12px,calc(26*var(--u)));line-height:1.15}#wake b{text-wrap:balance}#wake button{background:#0a0f2c;border:2px solid #9be6ff;color:#9be6ff;font-size:max(14px,calc(27*var(--u)))!important;padding:0 max(10px,calc(20*var(--u)))!important}
+#call-go[hidden]{display:none}
 #recruits .zz{position:absolute;right:calc(14*var(--u));top:calc(6*var(--u));color:#cfe0ff;font-size:calc(36*var(--u));text-shadow:0 2px 0 #0d1440}
 #recruits .q{position:absolute;left:0;right:0;top:calc(44*var(--u));font-size:calc(72*var(--u));color:#8fa3e6}
 #recruits .foot{display:flex;justify-content:space-between;gap:12px}#recruits .foot button{min-height:max(40px,calc(62*var(--u)));border-radius:calc(14*var(--u));font:italic 900 max(15px,calc(29*var(--u)))/1.1 Archivo,system-ui,sans-serif;padding:0 max(16px,calc(34*var(--u)));white-space:nowrap}
@@ -273,6 +276,8 @@ const TUNE = {
   // Calling in a recruit: what it costs in card points, how long it helps, and how strong each colour is: normal x1, silver x2, gold x3, foil x4
   // speed = his throws and feet, and how often the butterfly fires. blocks = hits the turtle stops. hits = boss hits per dragon shot. every = seconds between shots
   recruit: {cost: 60, time: 5, speed: [1, 2, 3, 4], blocks: [2, 4, 6, 8], hits: [1, 2, 3, 4], every: [1.4, 1.8, 1.2], shot: 950, rest: 2},
+  // Recharging (the shop's idea): rested Beasts wake a sleeping one and nap in its place. Switched OFF until the shop says so.
+  recharge: false,
   // After the dragon the rounds start again. Each lap adds this much, up to five laps' worth
   lap: {shots: .08, gap: .07, hp: 2, most: 5},
   // Every 4th vehicle carries a power-up, and flashes while it can be taken. Each one lasts this many seconds.
@@ -1932,23 +1937,48 @@ $('levels-go').addEventListener('click', () => { count('play-start'); newGame();
 $('levels-back').addEventListener('click', () => showView('card')); $('change').addEventListener('click', () => showView('levels')); showChoices();
 // Choose Your Recruit: the game freezes, all twelve are on one screen, and he picks exactly which one
 const KINDS = [['Butterfly', 'Speeds Up Attacks'], ['Turtle', 'Blocks Hits For You'], ['Dragon', 'Hits The Boss Harder']];
+// Donors needed = sleeper's colour - donor's colour + 1, never less than 1. One colour at a time, any kind of Beast.
+const needed = (tier, donor) => Math.max(1, tier - donor + 1);
+const rested = tier => recruits.filter(q => q.tier === tier && !q.rest);
+const asleep = (sp, tier) => recruits.some(q => q.sp === sp && q.tier === tier) && !ready(sp, tier);
+function recharge(sp, tier, donor) {
+  if (!TUNE.recharge || !asleep(sp, tier) || rested(donor).length < needed(tier, donor)) return false;
+  const gave = [];                                       // take from the kind he has most of, so he keeps a mix awake
+  while (gave.length < needed(tier, donor)) { const left = rested(donor), count = q => left.filter(o => o.sp === q.sp).length, q = left.sort((a, b) => count(b) - count(a))[0]; q.rest = TUNE.recruit.rest; gave.push(q); }
+  recruits.filter(q => q.sp === sp && q.tier === tier).sort((a, b) => a.rest - b.rest)[0].rest = 0;
+  return gave;
+}
 const POWER_TEXT = [t => `x${TUNE.recruit.speed[t]} Speed`, t => `Blocks ${TUNE.recruit.blocks[t]} Hits`, t => `x${TUNE.recruit.hits[t]} Damage`];
 let pick = null; const ready = (sp, tier) => recruits.some(q => q.sp === sp && q.tier === tier && !q.rest);
+let woke = '';      // the line that says who just woke up
 function openRecruits() {
   if (!canCall()) return; releaseAll(); state.mode = 'choose';
-  const best = recruits.filter(q => !q.rest).sort((a, b) => b.tier - a.tier || b.sp - a.sp)[0]; pick = [best.sp, best.tier];
+  const best = recruits.filter(q => !q.rest).sort((a, b) => b.tier - a.tier || b.sp - a.sp)[0]; pick = [best.sp, best.tier]; woke = '';
+  drawRecruits(); showUi(); showPick(); showView('recruits');
+}
+function drawRecruits() {
   $('recruits').innerHTML = `<h2 id="recruits-title">CHOOSE YOUR ${BEASTS.full.toUpperCase()}</h2><div class="kinds">${KINDS.map(([kind, job], sp) => `<div class="kind"><h3>${kind}<span>${job}</span></h3>${TIERS.map((_, tier) => {
     const n = recruits.filter(q => q.sp === sp && q.tier === tier).length, ok = ready(sp, tier);
-    return `<button data-sp="${sp}" data-tier="${tier}"${ok ? '' : ' disabled'}><canvas></canvas>${n > 1 ? `<span class="own">Own ${n}</span>` : ''}${n ? ok ? '' : '<span class="zz">zzZ</span>' : '<span class="q">?</span>'}${BOSSES[sp].names[tier]}<em>${n ? ok ? POWER_TEXT[sp](tier) : 'Resting' : 'Not Recruited'}</em></button>`; }).join('')}</div>`).join('')}</div>
-    <div class="foot"><button id="call-back">Back</button><button id="call-go"></button></div>`;
+    const wake = TUNE.recharge && n && !ok;
+    return `<button data-sp="${sp}" data-tier="${tier}"${ok ? '' : wake ? ' class="asleep"' : ' disabled'}><canvas></canvas>${n > 1 ? `<span class="own">Own ${n}</span>` : ''}${n ? ok ? '' : '<span class="zz">zzZ</span>' : '<span class="q">?</span>'}${BOSSES[sp].names[tier]}<em>${n ? ok ? POWER_TEXT[sp](tier) : wake ? 'Tap To Wake' : 'Resting' : 'Not Recruited'}</em></button>`; }).join('')}</div>`).join('')}</div>
+    <div class="foot"><button id="call-back">Back</button><span id="wake"></span><button id="call-go"></button></div>`;
   for (const b of $('recruits').querySelectorAll('[data-sp]')) { paintRecruit(b); b.addEventListener('click', () => { pick = [+b.dataset.sp, +b.dataset.tier]; showPick(); }); }
   $('call-back').addEventListener('click', closeRecruits); $('call-go').addEventListener('click', () => { const [sp, tier] = pick; closeRecruits(); callIn(sp, tier); });
-  showUi(); showPick(); showView('recruits');
 }
 const closeRecruits = () => { showView('card'); play(); };
 function showPick() {
   for (const b of $('recruits').querySelectorAll('[data-sp]')) b.setAttribute('aria-pressed', +b.dataset.sp === pick[0] && +b.dataset.tier === pick[1]);
-  $('call-go').innerHTML = `Call In ${BOSSES[pick[0]].names[pick[1]]}<small>${TUNE.recruit.cost} Card Points</small>`;
+  const [sp, tier] = pick, sleeping = TUNE.recharge && asleep(sp, tier), name = BOSSES[sp].names[tier];
+  $('call-go').hidden = sleeping; $('call-go').innerHTML = `Call In ${name}<small>${TUNE.recruit.cost} Card Points</small>`;
+  const box = $('wake'); box.innerHTML = '';
+  if (!sleeping) { box.textContent = woke; return; }
+  const can = [0, 1, 2, 3].filter(d => rested(d).length >= needed(tier, d));
+  box.innerHTML = can.length ? `<b>Wake ${name} with:</b>` + can.map(d => `<button data-donor="${d}">${needed(tier, d)} ${TIERS[d]}</button>`).join('')
+    : `<b>To wake ${name} you need ${[0, 1, 2, 3].filter(d => d <= Math.max(0, tier - 1)).map(d => `${needed(tier, d)} ${TIERS[d]}`).join(' or ')} rested ${BEASTS.short}s</b>`;
+  for (const b of box.querySelectorAll('[data-donor]')) b.addEventListener('click', () => {
+    const gave = recharge(sp, tier, +b.dataset.donor); if (!gave) return;
+    woke = `${name} is awake! Now napping: ${Object.entries(gave.reduce((m, q) => { const n = BOSSES[q.sp].names[q.tier]; m[n] = (m[n] || 0) + 1; return m; }, {})).map(([n, c]) => `${c} ${n}`).join(', ')}`; drawRecruits(); showPick(); $('call-go').focus({preventScroll: true});
+  });
 }
 // Where each beast sits in its picture, measured on its biggest version, so the steps in size show
 const artBox = sp => once('box' + sp, () => { const c = rawArt(sp, 0, -1, 3), d = pixels(c).data; let l = 1e9, t = 1e9, r = 0, b = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) { const q = i >> 2, x = q % c.width, y = q / c.width | 0; l = Math.min(l, x); r = Math.max(r, x); t = Math.min(t, y); b = Math.max(b, y); } return [l, t, r - l + 1, b - t + 1]; });
@@ -2082,7 +2112,7 @@ function frame(now) {
   draw(); requestAnimationFrame(frame);
 }
 addEventListener('resize', fit); fit(); showUi(); document.fonts?.load('italic 900 40px Archivo').catch(() => {});
-window.BB = {takeable, state, input, step, throwBoomerang, jump, stomp, spawn, hurt, showHow, BOSSES, BUTTERFLY, TURTLE, DRAGON, callIn, canCall, openRecruits, coat, monster, outfit, clothes, drawAlly, level, get recruits() { return recruits; }, set recruits(q) { recruits = q; }, startBoss, bossHit, capture, showUi, TUNE, LEVELS};   // for testing and tuning from the browser console
+window.BB = {recharge, takeable, state, input, step, throwBoomerang, jump, stomp, spawn, hurt, showHow, BOSSES, BUTTERFLY, TURTLE, DRAGON, callIn, canCall, openRecruits, coat, monster, outfit, clothes, drawAlly, level, get recruits() { return recruits; }, set recruits(q) { recruits = q; }, startBoss, bossHit, capture, showUi, TUNE, LEVELS};   // for testing and tuning from the browser console
 
 // Keep the chosen level and signs if a new version loads.
 const hot = window.claude?.hot;
