@@ -313,7 +313,7 @@ const SHOP = {
   contestForm: '',                      // the Google Form's pre-filled link with 123456 where the score goes; empty = no contest anywhere
 };
 // Monthly contest. Off until SHOP.contestForm is set. Add ?contest=preview to the address to see it before then.
-const CONTEST = {level: 'normal', version: '1', value: '[value]'};
+const CONTEST = {level: 'normal', version: '1', value: '__'};
 const contestOn = !!SHOP.contestForm || new URLSearchParams(location.search).get('contest') === 'preview';
 
 /* ---------- State ---------- */
@@ -2002,7 +2002,7 @@ $('copy').addEventListener('click', async () => {
 /* ---------- Monthly contest: rules screen, accept once, then the entry form ---------- */
 const RULES = `<h2 id="rules-title">Monthly High-Score Contest</h2>
 <p>Playing is free for everyone, anywhere. These rules only matter if you enter your score to win.</p>
-<h3>Prize</h3><ul><li>One booster pack each month, worth about $${CONTEST.value} CAD. The shop chooses the pack.</li></ul>
+<h3>Prize</h3><ul><li>One booster pack each month, worth approximately $${CONTEST.value} CAD (card values change with the market). The shop chooses the pack.</li></ul>
 <h3>Who Can Win</h3><ul><li>Alberta residents. No purchase needed.</li><li>Under 18: a parent or guardian enters for you and collects the pack.</li><li>Shop staff and their families cannot win. One prize per household each month.</li></ul>
 <h3>How To Enter</h3><ul><li>Play on Normal level. When the game ends, tap Enter The Contest and send the form.</li><li>Your contest score is every card point you collect in one game, including points you later spend.</li><li>The highest score sent during the calendar month wins. Entries close at 11:59 pm Alberta time on the last day. A tie goes to the score sent first.</li><li>Your chance of winning depends on your score and everyone else's.</li><li>We may ask for proof of a score, such as a screen recording, and may reject scores we cannot verify.</li></ul>
 <h3>If You Win</h3><ul><li>We tell you privately within 7 days after the month ends. You must answer a math question without help.</li><li><b>Pickup only. We do not ship or deliver the pack.</b> Collect it at ${SHOP.name}, ${SHOP.street} (${SHOP.place}) within 30 days of being told. Travel is at your own cost. Someone you name in writing may collect it for you. No cash.</li><li>If it is not collected in time, it goes to the next highest score.</li><li>We announce the winner by nickname. Your real name is shown only if you tick that box on the form.</li></ul>
