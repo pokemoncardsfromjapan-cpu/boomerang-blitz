@@ -1181,20 +1181,21 @@ const LANDMARKS = [
     shape(c, [[560, 470], [815, 235], [890, 235], [1145, 470]], '#6b8fd8', 0);
     shape(c, [[750, 295], [815, 235], [890, 235], [955, 295], [920, 285], [890, 318], [852, 282], [812, 320], [785, 286]], '#fff', 0);
   }),
-  layer(['#e2512c', '#fff', '#8a2f22'], c => {                            // a red and white steel tower
-    const half = y => y < 260 ? 20 + (y - 165) * .2 : y < 400 ? 40 + (y - 260) * .3 : 82 + (y - 400) ** 2 / 500;
+  layer(['#1f8a83', '#f2c230', '#0f4a52'], c => {                         // made up: a teal arch-footed tower with a gold diamond
     const box = (f, x, y, w, h) => { c.fillStyle = f; c.fillRect(x, y, w, h); };
-    box('#8a2f22', 930, 95, 10, 75); box('#fff', 930, 120, 10, 20);
-    for (let y = 165; y < 600; y += 5) { const w = half(y), f = y % 120 < 60 ? '#e2512c' : '#fff'; box(f, 935 - w, y, 15, 5); box(f, 935 + w - 15, y, 15, 5); if (y % 40 < 10) box(f, 935 - w, y, w * 2, 5); else box(f, 930, y, 10, 5); }
-    for (const [y, w, h] of [[245, 50, 25], [370, 90, 35]]) { box('#8a2f22', 935 - w, y, w * 2, h); box('#fff', 940 - w, y + 5, w * 2 - 10, h - 15); }
+    shape(c, [[915, 300], [955, 300], [1045, 600], [995, 600], [960, 450], [935, 425], [910, 450], [875, 600], [825, 600]], '#1f8a83', 0);
+    for (const y of [330, 385]) box('#0f4a52', 935 - (y - 240) * .34, y, (y - 240) * .68, 10);
+    box('#1f8a83', 920, 200, 30, 110);
+    shape(c, [[935, 165], [1000, 235], [935, 305], [870, 235]], '#f2c230', 0);
+    box('#0f4a52', 880, 230, 110, 10); box('#0f4a52', 930, 110, 10, 60);
+    shape(c, [[935, 85], [955, 105], [935, 125], [915, 105]], '#f2c230', 0);
   }),
-  layer(['#f2f6fa', '#a9bccd', '#5f7890'], c => {                         // a tall pale broadcasting tower
+  layer(['#5b4a9e', '#ff8fd4', '#2b2260'], c => {                         // made up: twin violet needles holding a saucer
     const box = (f, x, y, w, h) => { c.fillStyle = f; c.fillRect(x, y, w, h); };
-    box('#5f7890', 930, 80, 10, 90);
-    shape(c, [[915, 165], [955, 165], [1000, 600], [870, 600]], '#f2f6fa', 0);
-    for (let y = 185; y < 600; y += 25) { const w = 20 + (y - 165) * .1; box('#a9bccd', 935 - w, y, w * 2, 5); }
-    box('#a9bccd', 930, 165, 10, 435);
-    for (const [y, w, h] of [[185, 45, 30], [295, 65, 40]]) { box('#5f7890', 935 - w, y, w * 2, h); box('#f2f6fa', 940 - w, y + 5, w * 2 - 10, 10); }
+    for (const k of [-1, 1]) { shape(c, [[935 + k * 25, 110], [935 + k * 45, 110], [935 + k * 85, 600], [935 + k * 45, 600]], '#5b4a9e', 0); box('#ff8fd4', 930 + k * 35, 80, 10, 35); }
+    for (const y of [330, 430]) box('#2b2260', 885, y, 100, 10);
+    shape(c, [[840, 215], [885, 185], [985, 185], [1030, 215], [985, 250], [885, 250]], '#2b2260', 0);
+    box('#ff8fd4', 860, 210, 150, 10); box('#5b4a9e', 900, 165, 70, 20); box('#ff8fd4', 915, 150, 40, 15);
   }),
 ];
 
@@ -1857,7 +1858,7 @@ const SETTING_ORDER = ['strength', 'labels', 'colour', 'style', 'rang', 'words',
 const SETTINGS = {strength: ['CONTROLLER VISIBILITY', {faint: 'Faint', medium: 'Medium', strong: 'Strong', touch: 'Only When Touched'}], labels: ['LABELS AND ARROWS', {on: 'On', off: 'Off'}], rang: ['BOOMERANG ICON', {on: 'On', off: 'Off'}], colour: ['CONTROLLER COLOUR', {yellow: 'Yellow', blue: 'Blue'}], style: ['CONTROLLER STYLE', {circles: 'Circles', arrows: 'Arrows Only'}], words: ['ANNOUNCEMENTS', {on: 'On', off: 'Off'}], points: ['HIT MESSAGES', {on: 'On', off: 'Off'}]};
 const chosen = {strength: 'medium', labels: 'on', rang: 'off', colour: 'yellow', style: 'circles', words: 'on', points: 'on'}; try { Object.assign(chosen, JSON.parse(localStorage.getItem('bb-settings'))); } catch {}
 $('settings').innerHTML = `<h2 id="settings-title">SETTINGS</h2><div class="cols">${SETTING_ORDER.map(k => [k, SETTINGS[k]]).map(([k, [title, o]]) =>
-  `<div class="signs ours${k === 'strength' ? ' four' : ''}"><span>${title}</span>${Object.entries(o).map(([v, t]) => neon(`data-set="${k}" data-to="${v}"`, t)).join('')}</div>`).join('')}<div class="signs">${SIGN_SWITCH}</div></div><div class="ends"><button id="settings-back">Back</button><a id="feedback" data-count="tap-feedback">Feedback And Bugs</a></div><p class="stamp">Version: 2 Jan 2027, 10:30 (Japan)</p>`;
+  `<div class="signs ours${k === 'strength' ? ' four' : ''}"><span>${title}</span>${Object.entries(o).map(([v, t]) => neon(`data-set="${k}" data-to="${v}"`, t)).join('')}</div>`).join('')}<div class="signs">${SIGN_SWITCH}</div></div><div class="ends"><button id="settings-back">Back</button><a id="feedback" data-count="tap-feedback">Feedback And Bugs</a></div><p class="stamp">Version: 2 Jan 2027, 11:14 (Japan)</p>`;
 {
   const version = $('settings').querySelector('.stamp').textContent;
   $('feedback').href = 'mailto:' + SHOP.feedback + '?subject=' + encodeURIComponent('Boomerang Blitz: Feedback And Bugs') + '&body=' + encodeURIComponent('\r\n\r\n\r\nSent from the Canuckosaurus Boomerang Blitz game. ' + version);
