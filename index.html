@@ -310,7 +310,7 @@ const SHOP = {
   instagram: 'https://ig.me/m/popculturejapan_',
   website: '',                          // add the address once the site is live and its button appears
   hello: 'Sent from the Canuckosaurus Boomerang Blitz game.',  // typed in at the bottom of an email (chat apps ignore it)
-  goatcounter: '',                      // the code from goatcounter.com; empty = nothing is loaded or counted
+  goatcounter: 'pcjgame',                      // the code from goatcounter.com; empty = nothing is loaded or counted
   contestForm: '',                      // the Google Form's pre-filled link with 123456 where the score goes; empty = no contest anywhere
 };
 // Monthly contest. Off until SHOP.contestForm is set. Add ?contest=preview to the address to see it before then.
@@ -1907,7 +1907,7 @@ const SETTINGS = {strength: ['CONTROLLER VISIBILITY', {faint: 'Faint', medium: '
 const chosen = {strength: 'medium', labels: 'on', rang: 'off', colour: 'blue', style: 'circles', words: 'on', points: 'on', v: 2}; try { const kept = JSON.parse(localStorage.getItem('bb-settings')); if (kept && !kept.v) delete kept.colour;   // yellow saved before blue became the default is dropped
   Object.assign(chosen, kept); } catch {}
 $('settings').innerHTML = `<h2 id="settings-title">SETTINGS</h2><div class="cols">${SETTING_ORDER.map(k => [k, SETTINGS[k]]).map(([k, [title, o]]) =>
-  `<div class="signs ours${k === 'strength' ? ' four' : k === 'colour' ? ' three' : ''}"><span>${title}</span>${Object.entries(o).map(([v, t]) => neon(`data-set="${k}" data-to="${v}"`, t)).join('')}</div>`).join('')}<div class="signs">${SIGN_SWITCH}</div></div><div class="ends"><button id="settings-back">Back</button><a id="feedback" data-count="tap-feedback">Feedback And Bugs</a></div><p class="stamp">Version: 3 Jan 2027, 01:06 (Japan)</p>`;
+  `<div class="signs ours${k === 'strength' ? ' four' : k === 'colour' ? ' three' : ''}"><span>${title}</span>${Object.entries(o).map(([v, t]) => neon(`data-set="${k}" data-to="${v}"`, t)).join('')}</div>`).join('')}<div class="signs">${SIGN_SWITCH}</div></div><div class="ends"><button id="settings-back">Back</button><a id="feedback" data-count="tap-feedback">Feedback And Bugs</a></div><p class="stamp">Version: 3 Jan 2027, 01:25 (Japan)</p>`;
 {
   const version = $('settings').querySelector('.stamp').textContent;
   $('feedback').href = 'mailto:' + SHOP.feedback + '?subject=' + encodeURIComponent('Boomerang Blitz: Feedback And Bugs') + '&body=' + encodeURIComponent('\r\n\r\n\r\nSent from the Canuckosaurus Boomerang Blitz game. ' + version);
