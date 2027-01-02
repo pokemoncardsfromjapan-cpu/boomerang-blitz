@@ -429,7 +429,7 @@ const touchesHim = (x, y, w, h) => { const q = state.hero, up = GROUND - q.lift 
 
 function spawn(kind, power = false) {
   const f = TUNE.foes[kind];
-  state.foes.push({kind, x: W + f.w / 2, y: f.y, w: f.w, h: f.h, t: 0, wait: f.first, left: f.shots, phase: 'in', stop: 0, fired: -9, tilt: .6, range: lerp(430, 560, Math.random()), power, coat: kind === 'jet' ? jetTurn++ & 1 : 0});
+  state.foes.push({kind, x: W + f.w / 2, y: f.y, w: f.w, h: f.h, t: 0, wait: f.first, left: f.shots, phase: 'in', stop: 0, fired: -9, tilt: .6, range: lerp(430, 560, Math.random()), power, coat: kind === 'jet' && power ? 1 : 0});
 }
 const shoot = (kind, x, y, v, damage, tilt = 0) => state.shots.push({kind, x, y, v: v * level().shots, damage, tilt, w: {shell: 24, bullet: 18, missile: 56, card: 44, slab: 50, ray: 36, scream: 44}[kind], h: {missile: 40, card: 58, slab: 50, ray: 50}[kind] || 16, t: 0});
 function moveFoe(f, dt) {
@@ -476,7 +476,7 @@ function moveFoe(f, dt) {
 }
 // Power-ups: each vehicle gives the one that suits it, and only if he beats it the hard way.
 const POWERS = {
-  jet:   {id: 'speed',  call: 'Throw Up At The Jet For Speed!', lost: 'Super Speed Lost! You Needed To Throw Up', name: 'Super Speed',   colour: '#ffd54a', how: 'Throw up when it is right above you', does: 'Faster throws and feet', hint: 'NEXT TIME, THROW UP AT IT!'},
+  jet:   {id: 'speed',  call: 'Throw Up At The Silver Jet For Speed!', lost: 'Super Speed Lost! You Needed To Throw Up', name: 'Super Speed',   colour: '#ffd54a', how: 'Throw up when it is right above you', does: 'Faster throws and feet', hint: 'NEXT TIME, THROW UP AT IT!'},
   tank:  {id: 'shield', call: 'Stomp The Tank For A Shield!', lost: 'Shield Lost! You Needed To Stomp', name: 'Invincible',    colour: '#7fdcff', how: 'Stomp it, do not throw',             does: 'Nothing hurts you',      hint: 'NEXT TIME, STOMP IT!'},
   heli:  {id: 'heal',   call: 'Jump And Throw For Health!', lost: 'Medevac Lost! You Needed To Jump', name: 'Medevac',       colour: '#ff9db0', how: 'Jump and throw forward',                 does: 'Slowly refills your health',    hint: 'NEXT TIME, JUMP AND THROW!'},
   truck: {id: 'double', call: 'Hit The Truck Before Its 2nd Missile!', lost: 'Double Points Lost! Hit It Sooner', name: 'Double Points', colour: '#ffe11a', how: 'Hit it before its second missile',   does: 'Card points count twice', hint: 'NEXT TIME, HIT IT SOONER!'},
@@ -901,10 +901,16 @@ const GOLD = '#f2c230', DEEP = '#1c3f9e', SKY = '#4f8fe8', CARD = [sprite(11, 15
 // The same card in finer pixels, for beside the points
 const BIG_CARD = sprite(23, 31, [[GOLD, 0, 0, 23, 31], [DEEP, 2, 2, 19, 27], [SKY, 2, 2, 12, 3], [SKY, 2, 5, 6, 3], [SKY, 2, 8, 3, 6], [SKY, 9, 26, 12, 3], [SKY, 15, 23, 6, 3], [SKY, 18, 17, 3, 6],
   ...foot(['.......WWW.......', '......WWRWW......', '......WRRRW......', '......WRRRW......', '.WWW..WRRRW..WWW.', 'WWRWW.WRRRW.WWRWW', 'WRRRWWWRRRWWWRRRW', 'WRRRRWWRRRWWRRRRW', 'WWRRRRWRRRWRRRRWW', '.WWRRRRRRRRRRRWW.', '..WWRRRRRRRRRWW..', '...WWRRRRRRRWW...', '....WRRRRRRRW....', '....WRRRRRRRW....', '....WWRRRRRWW....', '.....WWWWWWW.....'], 3, 7)]);
+// Army camo (the shop's pick): brown splotches over the same light greens, on the tank, missile truck and helicopter.
+for (const [k, ph] of [['tank', 1.2], ['truck', 3.1], ['truckBase', 3.1], ['launcher', 3.1], ['heli', .4]]) for (const c of [SPRITES[k]].flat()) {
+  const x = c.getContext('2d'), d = x.getImageData(0, 0, c.width, c.height), greens = [G1, G2, G3].map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join());
+  for (let i = 0; i < d.data.length; i += 4) { const n = greens.indexOf(d.data.slice(i, i + 3).join()), u = i / 4 % c.width, v = i / 4 / c.width | 0; if (n < 0 || Math.sin(u * .62 + v * .45 + ph) + Math.sin(u * .27 - v * .95 + ph * 2) <= .75) continue; [1, 3, 5].forEach((at, j) => d.data[i + j] = parseInt(['#8a5a2b', '#6b431f', '#a9743c'][n].slice(at, at + 2), 16)); }
+  x.putImageData(d, 0, 0);
+}
 SPRITES.heliBack = SPRITES.heli.map(flip);
 // The truck's missile: fat and white with a big red nose, so it can't be mistaken for the green launcher.
 SPRITES.big = [0, 1].map(k => sprite(20, 9, [[RD, 0, 4, 1, 1], [RD, 1, 3, 1, 3], [RD, 2, 2, 3, 5], [WH, 5, 2, 8, 5], [GY, 5, 6, 8, 1], [RD, 7, 2, 1, 5], [RD, 11, 1, 3, 7], [RD, 12, 0, 2, 9], ['#ffd54a', 14, 3, k ? 5 : 3, 3], ['#ff7a2f', 14, 2, 2, 1], ['#ff7a2f', 14, 6, 2, 1], ['#ff7a2f', k ? 18 : 16, 4, 1, 1]]));
-// The jets come in Japan's air force colours, blue camo and silver-grey, taking turns (the shop's pick; no green jets).
+// The jets come in Japan's air force colours (the shop's pick, no green): blue camo is the ordinary one, silver-grey carries Super Speed.
 SPRITES.jets = [[['#4a78a8', '#34587f', '#6f9cc8'], ['#2c4a72', '#1f3654', '#43658f']], [['#9aa6b4', '#7b8795', '#bcc6d2'], ['#8793a2', '#6b7684', '#a7b2c0']]].map(set => {
   const c = document.createElement('canvas'), from = SPRITES.jet; c.width = from.width; c.height = from.height; const x = c.getContext('2d'); x.drawImage(from, 0, 0);
   const d = x.getImageData(0, 0, c.width, c.height), greens = [G1, G2, G3].map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join());
@@ -912,7 +918,6 @@ SPRITES.jets = [[['#4a78a8', '#34587f', '#6f9cc8'], ['#2c4a72', '#1f3654', '#436
   x.putImageData(d, 0, 0); return c;
 });
 SPRITES.jet = SPRITES.jets[0];
-let jetTurn = 0;
 const HOLO = ['#58e0ea', '#ff86cf', '#ffdf5a'];
 /* ---------- Boss art: drawn big, then sampled down to the same chunky pixels as Canuckosaurus ---------- */
 const BPX = 5, LINE = '#1d2257';
@@ -1158,7 +1163,7 @@ SPRITES.ray = HOLO.map(c => sprite(8, 11, [[WH, 0, 0, 8, 11], [c, 1, 1, 6, 9], [
 // The capture cube: see-through pale blue, like a glass box. Bright edges in front, fainter ones showing through from the back
 const CUBE = [0, 1].map(k => { const c = document.createElement('canvas'); c.width = c.height = 28; const x = c.getContext('2d'), N = 17, o = 8, face = (f, p) => { x.fillStyle = f; for (const q of p) x.fillRect(...q); };
   const row = i => [2 + i, 9 - i], line = (f, a, b) => face(f, [[a, b, N + 1, 1], [a, b + N, N + 1, 1], [a, b, 1, N + 1], [a + N, b, 1, N + 1]]);
-  face('#bfeeff38', [[1, 9, N, N]]); for (let i = 1; i <= o; i++) { face('#ffffff5c', [[1 + i, 9 - i, N, 1]]); face('#5fb9e059', [[1 + N - 1 + i, 9 - i + 1, 1, N]]); }
+  face('#c4eeff8c', [[1, 9, N, N]]); for (let i = 1; i <= o; i++) { face('#e2f7ff99', [[1 + i, 9 - i, N, 1]]); face('#9fdaf58c', [[1 + N - 1 + i, 9 - i + 1, 1, N]]); }
   line('#e9fbff80', 1 + o, 1); for (let i = 1; i < o; i++) { face('#e9fbff80', [[1 + i, 9 + N - i, 1, 1]]); }      // back edges
   line('#f4fdff', 1, 9); for (let i = 0; i <= o; i++) face('#f4fdff', [[1 + i, 9 - i, 1, 1], [1 + N + i, 9 - i, 1, 1], [1 + N + i, 9 + N - i, 1, 1]]); face('#f4fdff', [[1 + o, 1, N + 1, 1], [1 + o + N, 1, 1, N + 1]]);
   face(k ? '#ffffffd0' : '#ffffff80', [[4, 12, 1, 5], [4, 12, 4, 1]]); face(k ? '#d8f7ffb0' : '#d8f7ff60', [[9, 17, 2, 2]]); return c; });
@@ -1597,7 +1602,7 @@ function drawCapture(b) {
     g.fillStyle = '#fff'; for (let i = 0; i < 16; i++) { const t = (state.time * 2.1 + i * .37) % 1, n = 1 - t; g.globalAlpha = Math.min(1, t * 3); g.fillRect(grid(x0 + (far + 30) * n), grid(c.y + Math.sin(i * 2.4) * wide(n) * .85), 10, 10); } g.globalAlpha = 1;
   }
   stamp(CUBE[state.time * 8 & 1], c.x, c.y, undefined, q ? q.z : PX);
-  if (q) { const glow = smooth(b.t / .7) * (.5 - .5 * Math.cos(b.t * 4.2)); g.globalAlpha = .85 * glow; stamp(CUBE_LIGHT, c.x, c.y, undefined, q.z); g.globalAlpha = 1; drawBoss(b); g.globalAlpha = .3 + .3 * glow; stamp(CUBE[state.time * 8 & 1], c.x, c.y, undefined, q.z); g.globalAlpha = 1; }      // inside the glass, with a little shine in front
+  if (q) { const glow = smooth(b.t / .7) * (.5 - .5 * Math.cos(b.t * 4.2)); g.globalAlpha = .6 * glow; stamp(CUBE_LIGHT, c.x, c.y, undefined, q.z); g.globalAlpha = 1; drawBoss(b); g.globalAlpha = .25; stamp(CUBE[state.time * 8 & 1], c.x, c.y, undefined, q.z); g.globalAlpha = .4 * glow; stamp(CUBE_LIGHT, c.x, c.y, undefined, q.z); g.globalAlpha = 1; }      // inside the glass, with a little shine in front
   $('capture').hidden = !['beat', 'pull'].includes(b.phase);
   const line = (text, y, size, fill) => outlined(text, W / 2 + 60, y, size, fill);
   $('capture').classList.toggle('now', b.phase === 'pull' && !!b.manual);      // the button turns yellow and pulses when it's time to tap
@@ -1655,9 +1660,9 @@ function draw() {
   }
   g = actor; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, sheet.width, sheet.height); g.setTransform(1 / PX, 0, 0, 1 / PX, 0, 0);
   if (capturing() && s.boss.manual && s.boss.phase === 'pull') { const b = s.boss, n = 60 + 120 * b.size; drawBoomerang(b.x + n * Math.cos(b.orbit), b.y + n * .55 * Math.sin(b.orbit), s.time * 24, 1.2); }
-  // Where the jet's missile will land: a white dotted ring on the road that flashes
-  if (s.time * 7 % 1 < .65) for (const {x1: x} of s.bombs) {
-    g.fillStyle = '#fff'; for (let i = 0; i < 16; i++) { const a = (i + .5) * Math.PI / 8; g.fillRect(grid(x + 115 * Math.cos(a) - 7), grid(GROUND + 28 + 30 * Math.sin(a) - 5), 15, 10); }
+  // Where the jet's missile will land: a yellow dotted ring on the road that pulses
+  for (const {x1: x} of s.bombs) { const k = .5 + .5 * Math.sin(s.time * 14), r = 1 + .18 * k;
+    for (let i = 0; i < 16; i++) { const a = (i + .5) * Math.PI / 8, u = grid(x + 115 * r * Math.cos(a) - 7), v = grid(GROUND + 28 + 30 * r * Math.sin(a) - 5); g.fillStyle = INK; g.fillRect(u - 5, v - 5, 25, 20); g.fillStyle = k > .5 ? '#fff27a' : '#ffd000'; g.fillRect(u, v, 15, 10); }
   }
   if (s.mode !== 'start') drawHero();      // the real mascot is on the start screen's banner
   if (s.rang && !(s.rang.wind > 0)) drawBoomerang(s.rang.x, s.rang.y, s.time * 26, 1.45);
@@ -1921,7 +1926,7 @@ const SETTINGS = {strength: ['CONTROLLER VISIBILITY', {faint: 'Faint', medium: '
 const chosen = {strength: 'medium', labels: 'on', rang: 'off', colour: 'blue', style: 'circles', words: 'on', points: 'on', v: 2}; try { const kept = JSON.parse(localStorage.getItem('bb-settings')); if (kept && !kept.v) delete kept.colour;   // yellow saved before blue became the default is dropped
   Object.assign(chosen, kept); } catch {}
 $('settings').innerHTML = `<h2 id="settings-title">SETTINGS</h2><div class="cols">${SETTING_ORDER.map(k => [k, SETTINGS[k]]).map(([k, [title, o]]) =>
-  `<div class="signs ours${k === 'strength' ? ' four' : k === 'colour' ? ' three' : ''}"><span>${title}</span>${Object.entries(o).map(([v, t]) => neon(`data-set="${k}" data-to="${v}"`, t)).join('')}</div>`).join('')}<div class="signs">${SIGN_SWITCH}</div></div><div class="ends"><button id="settings-back">Back</button><a id="feedback" data-count="tap-feedback">Feedback And Bugs</a></div><p class="stamp">Version: 3 Jan 2027, 02:25 (Japan)</p>`;
+  `<div class="signs ours${k === 'strength' ? ' four' : k === 'colour' ? ' three' : ''}"><span>${title}</span>${Object.entries(o).map(([v, t]) => neon(`data-set="${k}" data-to="${v}"`, t)).join('')}</div>`).join('')}<div class="signs">${SIGN_SWITCH}</div></div><div class="ends"><button id="settings-back">Back</button><a id="feedback" data-count="tap-feedback">Feedback And Bugs</a></div><p class="stamp">Version: 3 Jan 2027, 02:38 (Japan)</p>`;
 {
   const version = $('settings').querySelector('.stamp').textContent;
   $('feedback').href = 'mailto:' + SHOP.feedback + '?subject=' + encodeURIComponent('Boomerang Blitz: Feedback And Bugs') + '&body=' + encodeURIComponent('\r\n\r\n\r\nSent from the Canuckosaurus Boomerang Blitz game. ' + version);
@@ -2012,9 +2017,9 @@ const HOW = {
       <p>${touch ? 'Left thumb: left and right move. Up button jumps, middle button stomps, down button crouches. Down-left or down-right crouch-walks.' : '<b>← →</b> move, <b>↑</b> jumps, <b>S</b> stomps. Hold <b>↓</b> to stop and crouch, or <b>↓</b> with <b>←</b> or <b>→</b> to crouch-walk.'}</p></div>
     <div>${RANG_ICON.replace('id="rang-icon"', 'class="rang"').replaceAll('rc"', 'rc2"').replace('#rc)', '#rc2)')}<h3>Throw The Boomerang</h3><p id="throw-text">${throwText()}</p></div>
     <p class="goal">Hit enemies to win card points. If your health runs out, card points refill it, as long as you have enough.</p>`,
-  Vehicles: () => cells(`<p>White flashing ring on the road: a missile will land there. Move away!</p>` + [['heli', 'Helicopter', 'Throw at it. Dash past and it turns back', 'Takes 1 health a bullet'], ['tank', 'Tank', 'Throw low or stomp', 'Takes 2 health a shot'], ['jet', 'Jet', 'Throw up, or behind you as it leaves', 'Takes 3 health a missile'], ['truck', 'Missile Truck', 'Throw low, stomp, crouch or step back', 'Takes 4 health a missile']]
+  Vehicles: () => cells(`<p>Yellow pulsing ring on the road: a missile will land there. Move away!</p>` + [['heli', 'Helicopter', 'Throw at it. Dash past and it turns back', 'Takes 1 health a bullet'], ['tank', 'Tank', 'Throw low or stomp', 'Takes 2 health a shot'], ['jet', 'Jet', 'Throw up, or behind you as it leaves', 'Takes 3 health a missile'], ['truck', 'Missile Truck', 'Throw low, stomp, crouch or step back', 'Takes 4 health a missile']]
     .map(([k, n, t, d]) => cell(SPRITES[k][0] || SPRITES[k], n, t, d)).join('')),
-  'Power-Ups': () => cells(`<p>Vehicles with a badge carry a power-up. When one flashes, hit it! Each power-up lasts 10 seconds.</p>` + [['heli', 'Helicopter'], ['tank', 'Tank'], ['jet', 'Jet'], ['truck', 'Missile Truck']]
+  'Power-Ups': () => cells(`<p>Vehicles with a badge carry a power-up. When one flashes, hit it! Each power-up lasts 10 seconds.</p>` + [['heli', 'Helicopter'], ['tank', 'Tank'], ['jet', 'Silver Jet'], ['truck', 'Missile Truck']]
     .map(([k, n]) => cell(BADGE[POWERS[k].id], POWERS[k].name, POWERS[k].does, `${n}: ${POWERS[k].how}`, true)).join('')),
   Bosses: () => cells(`<p>A ${BEASTS.full} ends every round. They return in silver, gold and foil!</p>` + [[BUTTERFLY[0], '1. Beat The Boss', 'One hit per throw', 'Jump, crouch, or knock its shots down'], [CUBE[0], '2. Pull It In', 'Card points pull it halfway', 'No points? You have to tap even more'],
     [BADGE.speed, '3. Rapid Tap To Capture', touch ? 'Hit the Capture button' : 'Hit the space key', 'Tap too slowly and the boss escapes'], [BIG_CARD, '4. Recruit It', 'Call it in later for help', `Costs ${TUNE.recruit.cost} card points, then it rests`]].map(q => cell(...q, true)).join('')),
