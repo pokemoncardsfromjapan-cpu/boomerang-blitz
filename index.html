@@ -1596,8 +1596,8 @@ function draw() {
   const s = state;
   const k = canvas.width / W; g = screen; g.setTransform(k, 0, 0, k, 0, 0); g.imageSmoothingEnabled = false;
   g.fillStyle = '#9ccbe8'; g.fillRect(0, 0, W, H);
-  const far = grid(W * .58 - 880);                      // sun and landmark stay put as he walks
-  g.drawImage(SUN, far, 0, 1920, H); g.drawImage(LANDMARKS[roundSpot()], far, roundSpot() ? -UP : 0, 1920, H);
+  const far = grid(W * .58 - 880);                      // landmark stays put as he walks; the sun is for the Fuji round only (user)
+  if (!roundSpot()) g.drawImage(SUN, far, 0, 1920, H); g.drawImage(LANDMARKS[roundSpot()], far, roundSpot() ? -UP : 0, 1920, H);
   // The city and street sit UP higher than the game's ground line, so everyone is in the middle of the road, not on the footpath
   g.fillStyle = '#737b86'; g.fillRect(0, H - UP - 6, W, UP + 6);
   for (const l of LAYERS) { const x = fine(-(s.scroll * l.speed % 1920)), y = l.speed > .1 ? -UP : 0; g.drawImage(l.img, x, y, 1920, H); g.drawImage(l.img, x + 1920, y, 1920, H); }
