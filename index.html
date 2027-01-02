@@ -166,6 +166,7 @@ h1{font:italic 900 clamp(34px,8.5cqmin,64px)/1.05 Archivo,system-ui,sans-serif;m
 #shop .mail{display:flex;gap:8px;align-items:center;justify-content:space-between;grid-column:1/-1;flex-wrap:wrap;border-top:2px solid #5ccdf5;padding-top:12px}
 #shop .mail span{-webkit-user-select:text;user-select:text;overflow-wrap:anywhere}
 #shop .mail div{display:flex;gap:8px}
+#shop .counted{grid-column:1/-1;margin:0;font-size:13px;opacity:.75;text-align:center}
 #shop a:focus-visible{outline:4px solid #fff;outline-offset:3px}
 @container stage (max-width:560px){#shop{grid-template-columns:1fr}}
 @container stage (max-height:400px){#shop{padding:12px 16px;gap:8px 22px}#shop p,#shop address{margin-bottom:5px;line-height:1.3}#shop a,#shop button{min-height:44px}#shop .mail{padding-top:8px}}
@@ -286,9 +287,11 @@ const SHOP = {
   tip: 'Use the south side entrance.',
   visit: 'Message us before you visit, so someone is there to meet you.',
   email: 'PopCultureJapan@yahoo.com',
-  messenger: 'https://www.messenger.com/t/581915401680174',
+  messenger: 'https://m.me/581915401680174',
   instagram: 'https://ig.me/m/popculturejapan_',
   website: '',                          // add the address once the site is live and its button appears
+  hello: 'I\'m contacting you via the Canuckosaurus Boomerang Blitz game.\n\n',  // typed in for the customer, who can erase it
+  goatcounter: '',                      // the code from goatcounter.com; empty = nothing is loaded or counted
 };
 
 /* ---------- State ---------- */
@@ -1738,18 +1741,36 @@ addEventListener('keyup', e => {
 });
 
 /* ---------- Shop menu: opens from the start and pause screens, never during play ---------- */
-const link = (href, text, cls = '') => `<a href="${href}" target="_blank" rel="noopener" class="${cls}">${text}</a>`;
+const link = (href, text, count, cls = '') => `<a href="${href}" target="_blank" rel="noopener" data-count="${count}" class="${cls}">${text}</a>`;
+const typed = url => url + '?text=' + encodeURIComponent(SHOP.hello);
+const mailto = 'mailto:' + SHOP.email + '?subject=' + encodeURIComponent('Canuckosaurus Boomerang Blitz') + '&amp;body=' + encodeURIComponent(SHOP.hello);
+// Anonymous counting. Everything is wrapped so a blocked or missing counter never touches the game.
+const waiting = [];
+function count(path) {
+  if (!SHOP.goatcounter) return;
+  waiting.push(path);
+  try { while (waiting.length && window.goatcounter?.count) window.goatcounter.count({path: waiting.shift(), event: true}); } catch {}
+}
+if (SHOP.goatcounter) {
+  window.goatcounter = {no_onload: true};
+  const js = document.createElement('script');
+  js.async = true; js.src = 'https://gc.zgo.at/count.js';
+  js.dataset.goatcounter = `https://${SHOP.goatcounter}.goatcounter.com/count`;
+  js.onload = () => { try { while (waiting.length) window.goatcounter.count({path: waiting.shift(), event: true}); } catch {} };
+  document.head.append(js);
+}
 $('find-where').innerText = SHOP.banner.join('\n');
 $('shop').innerHTML = `
   <div class="links"><h2 id="shop-title">Message Our Shop</h2>
-    ${link(SHOP.messenger, 'Chat on Messenger', 'main')}
-    ${link(SHOP.instagram, 'Chat on Instagram', 'main')}
-    ${link('https://www.google.com/maps/dir/?api=1&amp;destination=' + encodeURIComponent('New Horizon Mall, ' + SHOP.street), 'Get Directions')}
-    ${SHOP.website && link(SHOP.website, 'Visit Our Website')}</div>
+    ${link(typed(SHOP.messenger), 'Chat on Messenger', 'tap-messenger', 'main')}
+    ${link(typed(SHOP.instagram), 'Chat on Instagram', 'tap-instagram', 'main')}
+    ${link('https://www.google.com/maps/dir/?api=1&amp;destination=' + encodeURIComponent('New Horizon Mall, ' + SHOP.street), 'Get Directions', 'tap-directions')}
+    ${SHOP.website && link(SHOP.website, 'Visit Our Website', 'tap-website')}</div>
   <div class="links"><p class="unit">${SHOP.name}<br>${SHOP.place}</p><address>${SHOP.street}</address>
     <p>${SHOP.tip} ${SHOP.visit}</p></div>
   <div class="mail"><span>Email: <b>${SHOP.email}</b></span><div>
-    <button id="copy">Copy Email</button><button id="shop-back">Back To Game</button></div></div>`;
+    <a href="${mailto}" data-count="tap-email">Email Us</a><button id="copy">Copy Email</button><button id="shop-back">Back To Game</button></div></div>${SHOP.goatcounter ? '<p class="counted">We count plays and button taps anonymously. No cookies.</p>' : ''}`;
+$('shop').addEventListener('click', e => { const a = e.target.closest('[data-count]'); if (a) count(a.dataset.count); });
 function showView(name) {
   for (const v of ['card', 'levels', 'settings', 'recruits', 'how', 'shop']) $(v).hidden = v !== name;
   $('find').hidden = name !== 'card'; $('panel').scrollTop = 0;
@@ -1767,7 +1788,7 @@ const SETTING_ORDER = ['strength', 'labels', 'colour', 'style', 'rang', 'words',
 const SETTINGS = {strength: ['CONTROLLER VISIBILITY', {faint: 'Faint', medium: 'Medium', strong: 'Strong', touch: 'Only When Touched'}], labels: ['LABELS AND ARROWS', {on: 'On', off: 'Off'}], rang: ['BOOMERANG ICON', {on: 'On', off: 'Off'}], colour: ['CONTROLLER COLOUR', {yellow: 'Yellow', blue: 'Blue'}], style: ['CONTROLLER STYLE', {circles: 'Circles', arrows: 'Arrows Only'}], words: ['ANNOUNCEMENTS', {on: 'On', off: 'Off'}], points: ['HIT MESSAGES', {on: 'On', off: 'Off'}]};
 const chosen = {strength: 'medium', labels: 'on', rang: 'off', colour: 'yellow', style: 'circles', words: 'on', points: 'on'}; try { Object.assign(chosen, JSON.parse(localStorage.getItem('bb-settings'))); } catch {}
 $('settings').innerHTML = `<h2 id="settings-title">SETTINGS</h2><div class="cols">${SETTING_ORDER.map(k => [k, SETTINGS[k]]).map(([k, [title, o]]) =>
-  `<div class="signs ours${k === 'strength' ? ' four' : ''}"><span>${title}</span>${Object.entries(o).map(([v, t]) => neon(`data-set="${k}" data-to="${v}"`, t)).join('')}</div>`).join('')}<div class="signs">${SIGN_SWITCH}</div></div><button id="settings-back">Back</button><p class="stamp">Version: 2 Jan 2027, 07:47 (Japan)</p>`;
+  `<div class="signs ours${k === 'strength' ? ' four' : ''}"><span>${title}</span>${Object.entries(o).map(([v, t]) => neon(`data-set="${k}" data-to="${v}"`, t)).join('')}</div>`).join('')}<div class="signs">${SIGN_SWITCH}</div></div><button id="settings-back">Back</button><p class="stamp">Version: 2 Jan 2027, 09:28 (Japan)</p>`;
 function showSettings() {
   for (const v of ['faint', 'strong']) stage.classList.toggle(v, chosen.strength === v);
   stage.classList.toggle('blue', chosen.colour === 'blue'); stage.classList.toggle('ontouch', chosen.strength === 'touch'); stage.classList.toggle('bare', chosen.style === 'arrows'); showCalls = chosen.words !== 'off'; showHits = chosen.points !== 'off'; stage.classList.toggle('nolabels', chosen.labels === 'off'); stage.classList.toggle('showrang', chosen.rang === 'on');
@@ -1783,7 +1804,7 @@ function showChoices() {
 }
 for (const b of document.querySelectorAll('[data-signs]')) b.addEventListener('click', () => { state.signs = b.dataset.signs; showChoices(); });
 for (const b of document.querySelectorAll('[data-level]')) b.addEventListener('click', () => { state.level = b.dataset.level; showChoices(); });
-$('levels-go').addEventListener('click', () => { newGame(); showView('card'); play(); });
+$('levels-go').addEventListener('click', () => { count('play-start'); newGame(); showView('card'); play(); });
 $('levels-back').addEventListener('click', () => showView('card')); $('change').addEventListener('click', () => showView('levels')); showChoices();
 // Choose Your Recruit: the game freezes, all twelve are on one screen, and he picks exactly which one
 const KINDS = [['Butterfly', 'Speeds Up Attacks'], ['Turtle', 'Blocks Hits For You'], ['Dragon', 'Hits The Boss Harder']];
@@ -1850,6 +1871,7 @@ $('howto').addEventListener('click', () => showHow());
 $('find').addEventListener('click', () => showView('shop'));
 $('shop-back').addEventListener('click', () => showView('card'));
 $('copy').addEventListener('click', async () => {
+  count('copy-email');
   try { await navigator.clipboard.writeText(SHOP.email); $('copy').textContent = 'Copied'; }
   catch { getSelection().selectAllChildren($('shop').querySelector('.mail b')); $('copy').textContent = 'Press And Hold'; }
   setTimeout(() => { $('copy').textContent = 'Copy Email'; }, 2000);
@@ -1861,7 +1883,7 @@ function newGame() {
   Object.assign(state, {score: 0, damage: 0, ko: -1, rescue: -1, banner: null, boss: null, road: 0, pace: 1, street: 1, caught: 0, power: {speed: 0, shield: 0, heal: 0, double: 0}, rang: null, queued: null, foes: [], shots: [], bombs: [], bits: [], words: [], wrecks: [], cards: [], nextFoe: .6, foeIndex: 0, ally: null, helps: [], called: false}); for (const q of recruits) q.rest = 0;
   Object.assign(state.hero, {x: 300, v: 0, duck: 0, still: TUNE.hero.stop, spent: false, lift: 0, vy: 0, slam: false, jumpAsk: 9, stompT: 9, throwT: 9, catchT: 9, hurtT: 9, kickT: 9, pounce: null, toss: 0});
 }
-function play() { if (state.mode === 'over') newGame(); releaseAll(); state.mode = 'play'; fit(); document.activeElement?.blur(); showUi(); }
+function play() { if (state.mode === 'over') { count('play-start'); newGame(); } releaseAll(); state.mode = 'play'; fit(); document.activeElement?.blur(); showUi(); }
 function pause() {
   if (state.mode !== 'play') return;
   releaseAll(); state.mode = 'pause'; $('title').textContent = 'Paused'; $('result').hidden = true;
