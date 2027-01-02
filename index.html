@@ -287,7 +287,7 @@ const SHOP = {
   tip: 'Use the south side entrance.',
   visit: 'Message us before you visit, so someone is there to meet you.',
   email: 'PopCultureJapan@yahoo.com',
-  messenger: 'https://m.me/581915401680174',
+  messenger: 'https://www.messenger.com/t/581915401680174',
   instagram: 'https://ig.me/m/popculturejapan_',
   website: '',                          // add the address once the site is live and its button appears
   hello: 'I\'m contacting you via the Canuckosaurus Boomerang Blitz game.\n\n',  // typed in for the customer, who can erase it
@@ -1743,7 +1743,7 @@ addEventListener('keyup', e => {
 /* ---------- Shop menu: opens from the start and pause screens, never during play ---------- */
 const link = (href, text, count, cls = '') => `<a href="${href}" target="_blank" rel="noopener" data-count="${count}" class="${cls}">${text}</a>`;
 const typed = url => url + '?text=' + encodeURIComponent(SHOP.hello);
-const mailto = 'mailto:' + SHOP.email + '?subject=' + encodeURIComponent('Canuckosaurus Boomerang Blitz') + '&amp;body=' + encodeURIComponent(SHOP.hello);
+const mailto = 'mailto:' + SHOP.email + '?subject=' + encodeURIComponent('Canuckosaurus Boomerang Blitz') + '&amp;body=' + encodeURIComponent('\r\n\r\n\r\n' + SHOP.hello.trim());
 // Anonymous counting. Everything is wrapped so a blocked or missing counter never touches the game.
 const waiting = [];
 function count(path) {
@@ -1762,7 +1762,7 @@ if (SHOP.goatcounter) {
 $('find-where').innerText = SHOP.banner.join('\n');
 $('shop').innerHTML = `
   <div class="links"><h2 id="shop-title">Message Our Shop</h2>
-    ${link(typed(SHOP.messenger), 'Chat on Messenger', 'tap-messenger', 'main')}
+    ${link(SHOP.messenger, 'Chat on Messenger', 'tap-messenger', 'main')}
     ${link(typed(SHOP.instagram), 'Chat on Instagram', 'tap-instagram', 'main')}
     ${link('https://www.google.com/maps/dir/?api=1&amp;destination=' + encodeURIComponent('New Horizon Mall, ' + SHOP.street), 'Get Directions', 'tap-directions')}
     ${SHOP.website && link(SHOP.website, 'Visit Our Website', 'tap-website')}</div>
@@ -1788,7 +1788,7 @@ const SETTING_ORDER = ['strength', 'labels', 'colour', 'style', 'rang', 'words',
 const SETTINGS = {strength: ['CONTROLLER VISIBILITY', {faint: 'Faint', medium: 'Medium', strong: 'Strong', touch: 'Only When Touched'}], labels: ['LABELS AND ARROWS', {on: 'On', off: 'Off'}], rang: ['BOOMERANG ICON', {on: 'On', off: 'Off'}], colour: ['CONTROLLER COLOUR', {yellow: 'Yellow', blue: 'Blue'}], style: ['CONTROLLER STYLE', {circles: 'Circles', arrows: 'Arrows Only'}], words: ['ANNOUNCEMENTS', {on: 'On', off: 'Off'}], points: ['HIT MESSAGES', {on: 'On', off: 'Off'}]};
 const chosen = {strength: 'medium', labels: 'on', rang: 'off', colour: 'yellow', style: 'circles', words: 'on', points: 'on'}; try { Object.assign(chosen, JSON.parse(localStorage.getItem('bb-settings'))); } catch {}
 $('settings').innerHTML = `<h2 id="settings-title">SETTINGS</h2><div class="cols">${SETTING_ORDER.map(k => [k, SETTINGS[k]]).map(([k, [title, o]]) =>
-  `<div class="signs ours${k === 'strength' ? ' four' : ''}"><span>${title}</span>${Object.entries(o).map(([v, t]) => neon(`data-set="${k}" data-to="${v}"`, t)).join('')}</div>`).join('')}<div class="signs">${SIGN_SWITCH}</div></div><button id="settings-back">Back</button><p class="stamp">Version: 2 Jan 2027, 09:28 (Japan)</p>`;
+  `<div class="signs ours${k === 'strength' ? ' four' : ''}"><span>${title}</span>${Object.entries(o).map(([v, t]) => neon(`data-set="${k}" data-to="${v}"`, t)).join('')}</div>`).join('')}<div class="signs">${SIGN_SWITCH}</div></div><button id="settings-back">Back</button><p class="stamp">Version: 2 Jan 2027, 09:40 (Japan)</p>`;
 function showSettings() {
   for (const v of ['faint', 'strong']) stage.classList.toggle(v, chosen.strength === v);
   stage.classList.toggle('blue', chosen.colour === 'blue'); stage.classList.toggle('ontouch', chosen.strength === 'touch'); stage.classList.toggle('bare', chosen.style === 'arrows'); showCalls = chosen.words !== 'off'; showHits = chosen.points !== 'off'; stage.classList.toggle('nolabels', chosen.labels === 'off'); stage.classList.toggle('showrang', chosen.rang === 'on');
