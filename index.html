@@ -121,6 +121,7 @@ h1{font:italic 900 clamp(34px,8.5cqmin,64px)/1.05 Archivo,system-ui,sans-serif;m
 .signs>span{position:relative;z-index:1;grid-column:1/-1;text-align:center;font:400 clamp(18px,4.8cqmin,27px)/1.1 Sign,Impact,sans-serif;letter-spacing:.05em;color:#fff;text-shadow:0 2px 0 #14224f}
 #level-note{margin:0;font-weight:800;font-size:clamp(15px,3.6cqmin,19px);line-height:1.2}
 #pause-row{margin-top:clamp(6px,2.4cqh,24px);align-items:flex-end}#pause-row .signs{flex:0 1 auto}#pause-row{gap:10px clamp(12px,3cqw,34px)}#end{min-height:48px;min-width:124px;padding:0 16px;border-radius:12px;border:2px solid #ff9b8f;background:#5b1a22;font-weight:800;font-size:17px}@container stage (max-height:330px){.ends{padding-bottom:5px!important}#how .goal{padding:5px 8px}#how .page svg{height:26px;width:40px}#how .page .rang{width:52px}}
+#feedback{display:grid;place-content:center;text-decoration:none;color:#0f1440;background:#8fd6f8;border:3px solid #a5e3ff;border-radius:14px;min-height:46px;padding:0 20px;font-weight:800;font-size:18px}
 :is(#levels-back,#settings-back){background:#14224f;border:3px solid #a5e3ff;border-radius:14px;min-height:46px;padding:0 24px;font-weight:800;font-size:18px}
 @container stage (max-width:560px){:is(#levels,#settings){padding:14px 10px}#levels .pick{gap:12px}.sign{padding:0 13px}}
 @container stage (max-height:400px){:is(#levels,#settings){gap:9px;padding-block:9px 11px}:is(#levels,#settings) h2{font-size:26px}.sign{min-height:44px;font-size:26px}.pick .sign{font-size:23px}}
@@ -288,6 +289,7 @@ const SHOP = {
   tip: 'Use the south side entrance.',
   visit: 'Message us before you visit, so someone is there to meet you.',
   email: 'PopCultureJapan@yahoo.com',
+  feedback: 'pokemoncardsfromjapan@gmail.com',   // Feedback And Bugs. Move to the social media Gmail once it exists
   messenger: 'https://www.messenger.com/t/581915401680174',
   instagram: 'https://ig.me/m/popculturejapan_',
   website: '',                          // add the address once the site is live and its button appears
@@ -613,7 +615,7 @@ function stepCapture(dt) {
     } else if (b.pull <= 0) { s.score = Math.round(s.score); Object.assign(b, {phase: 'gone', t: 0}); }
   } else if (b.t > (b.phase === 'caught' ? 3.4 : 2.4)) {      // on to the next street
     s.score = Math.round(s.score); s.boss = null; s.road = 0; s.street++; s.nextFoe = 1.2; s.called = false; for (const q of recruits) q.rest = Math.max(0, q.rest - 1);
-    const fresh = s.street % 3 === 1 && lap() < 4; s.banner = {text: `Round ${s.street}${fresh ? `: ${TIERS[tierNow()]} ${BEASTS.short}s!` : ''}`, colour: fresh ? TIER_COLOUR[tierNow()] : '#fff', t: fresh ? -1 : 0}; h.catchT = 9; showUi(); return;
+    const fresh = s.street % 3 === 1 && lap() < 4; s.banner = {text: fresh ? `Round ${s.street}: ${TIERS[tierNow()]} ${BEASTS.short}s!` : `Round ${s.street}: ${PLACES[roundSpot()]}`, colour: fresh ? TIER_COLOUR[tierNow()] : '#fff', t: fresh ? -1 : 0}; h.catchT = 9; showUi(); return;
   }
   const c = cubeSpot(), p = b.phase === 'beat' ? 0 : b.pull, out = b.phase === 'gone' ? b.t * b.t * 420 : 0;
   b.x = lerp(b.x0, c.x + 30, p) + out; b.y = lerp(b.y0, c.y, p) - out * .5; b.size = b.phase === 'beat' ? Math.max(.75, 1 - b.t * .5) : .75 - .45 * p ** 1.3;
@@ -1152,9 +1154,7 @@ const stamp = (img, x, y, h = img.height, z = PX) => g.drawImage(img, fine(x - i
 
 // Three tiling layers, 1920 by 720, the size the final backgrounds will be.
 const LAYERS = [
-  {speed: .08, img: layer(['#3f6fe0', '#fff', '#fdfdf8'], c => {
-    shape(c, [[420, 560], [800, 205], [905, 205], [1290, 560]], '#3f6fe0', 0);
-    shape(c, [[709, 290], [800, 205], [905, 205], [997, 290], [950, 275], [905, 318], [855, 272], [800, 322], [762, 276]], '#fff', 0);
+  {speed: .08, img: layer(['#fdfdf8'], c => {
     c.fillStyle = '#fdfdf8';
     for (const [x, y, w] of [[90, 190, 220], [170, 160, 130], [1420, 250, 260], [1500, 218, 130]]) { c.beginPath(); c.roundRect(x, y, w, 42, 21); c.fill(); }
   })},
@@ -1172,6 +1172,30 @@ const LAYERS = [
     c.fillStyle = '#f4f6f8'; for (let x = 0; x < 1920; x += 80) c.fillRect(x, 690, 25, 5);
     c.fillStyle = '#c9ced6'; c.fillRect(0, 630, 1920, 8);
   })},
+];
+
+// One far-off landmark per round, drawn once and never scrolled, each named for a place that looks out at it
+const PLACES = ['Futako-Tamagawa', 'Roppongi', 'Akihabara'], roundSpot = () => (state.street - 1) % 3;
+const LANDMARKS = [
+  layer(['#6b8fd8', '#fff'], c => {                                       // Mount Fuji
+    shape(c, [[560, 470], [815, 235], [890, 235], [1145, 470]], '#6b8fd8', 0);
+    shape(c, [[750, 295], [815, 235], [890, 235], [955, 295], [920, 285], [890, 318], [852, 282], [812, 320], [785, 286]], '#fff', 0);
+  }),
+  layer(['#e2512c', '#fff', '#8a2f22'], c => {                            // a red and white steel tower
+    const half = y => y < 260 ? 20 + (y - 165) * .2 : y < 400 ? 40 + (y - 260) * .3 : 82 + (y - 400) ** 2 / 500;
+    const box = (f, x, y, w, h) => { c.fillStyle = f; c.fillRect(x, y, w, h); };
+    box('#8a2f22', 930, 95, 10, 75); box('#fff', 930, 120, 10, 20);
+    for (let y = 165; y < 600; y += 5) { const w = half(y), f = y % 120 < 60 ? '#e2512c' : '#fff'; box(f, 935 - w, y, 15, 5); box(f, 935 + w - 15, y, 15, 5); if (y % 40 < 10) box(f, 935 - w, y, w * 2, 5); else box(f, 930, y, 10, 5); }
+    for (const [y, w, h] of [[245, 50, 25], [370, 90, 35]]) { box('#8a2f22', 935 - w, y, w * 2, h); box('#fff', 940 - w, y + 5, w * 2 - 10, h - 15); }
+  }),
+  layer(['#f2f6fa', '#a9bccd', '#5f7890'], c => {                         // a tall pale broadcasting tower
+    const box = (f, x, y, w, h) => { c.fillStyle = f; c.fillRect(x, y, w, h); };
+    box('#5f7890', 930, 80, 10, 90);
+    shape(c, [[915, 165], [955, 165], [1000, 600], [870, 600]], '#f2f6fa', 0);
+    for (let y = 185; y < 600; y += 25) { const w = 20 + (y - 165) * .1; box('#a9bccd', 935 - w, y, w * 2, 5); }
+    box('#a9bccd', 930, 165, 10, 435);
+    for (const [y, w, h] of [[185, 45, 30], [295, 65, 40]]) { box('#5f7890', 935 - w, y, w * 2, h); box('#f2f6fa', 940 - w, y + 5, w * 2 - 10, 10); }
+  }),
 ];
 
 // A Tokyo street in front of the city. One rectangle per call, on the chunky grid. It repeats after STREET pixels.
@@ -1243,7 +1267,48 @@ const street = (() => {
   tree(4540); tree(4650);
   return c;
 })();
-document.fonts?.load('800 34px "M PLUS 1p"', SIGNS.map(q => q.ja[0] + q.en[0]).join('')).catch(() => {});
+// Round 3's street, Akihabara: card, manga, anime and figure shops and a maid cafe. No real business names.
+const AKIBA = 2560, AKIBA_SIGNS = [];
+const akiba = (() => {
+  const c = document.createElement('canvas'); c.width = AKIBA / PX; c.height = H / PX; const q = c.getContext('2d'); q.scale(1 / PX, 1 / PX);
+  const B = 635, box = (f, x, y, w, h) => { q.fillStyle = f; q.fillRect(x, B - y - h, w, h); };
+  const sign = (ja, x, y, size, colour, en, enSize = size) => AKIBA_SIGNS.push({x, y: B - y, colour, ja: [ja, size], en: [en, enSize]});
+  const glass = '#d5ecf7', dark = '#3a3f4a';
+  const windows = (x, w, from, to) => { for (let y = from; y < to; y += 45) for (let i = x + 15; i + 30 <= x + w - 10; i += 45) { box('#8b95a1', i - 5, y - 5, 40, 35); box(glass, i, y, 30, 25); } };
+  const shop = (x, w, h, wall, trim) => { box(wall, x, 0, w, h); box(trim, x - 10, h - 5, w + 20, 15); box(dark, x + 15, 5, w - 30, 85); box(glass, x + 20, 10, w - 40, 75); };
+  const board = (x, y, w, fill) => { box(dark, x - 5, y - 5, w + 10, 50); box(fill, x, y, w, 40); };
+  // Card shop: cards in the window and down the wall
+  const card = (x, y, k, f) => { box(dark, x - 5, y - 5, 8 * k + 10, 11 * k + 10); box('#f2c230', x, y, 8 * k, 11 * k); box('#fff6d8', x + k, y + k, 6 * k, 9 * k); box(f, x + 2 * k, y + 3 * k, 4 * k, 5 * k); };
+  shop(40, 320, 260, '#4f8fd0', '#2d62a8'); board(55, 105, 290, '#fff'); sign('カードショップ', 200, 126, 34, '#b0306f', 'Card Shop');
+  ['#d9584f', '#56a878', '#8f6bb0', '#e6b84a'].forEach((f, i) => { card(75 + i * 70, 20, 5, f); card(75 + i * 70, 165, 5, f); });
+  // Manga shop: shelves of spines, a tall sign
+  shop(400, 260, 230, '#e6b84a', '#a9746a'); board(415, 105, 230, '#fff'); sign('まんが', 530, 126, 36, '#6a3b31', 'Manga');
+  for (const y of [20, 55]) for (let i = 0; i < 20; i++) box(['#d9584f', '#4f8fd0', '#56a878', '#8f6bb0', '#fff'][(i * 3 + y) % 5], 425 + i * 11, y, 10, 25);
+  windows(400, 260, 165, 210);
+  // Figure shop: little figures on lit shelves
+  shop(700, 300, 200, '#6f5aa8', '#57468a'); board(715, 105, 270, '#f2c230'); sign('フィギュア', 850, 126, 36, '#1d2257', 'Figures');
+  for (let i = 0; i < 6; i++) { const x = 730 + i * 43, f = ['#d9584f', '#4f8fd0', '#56a878', '#e79abf', '#e6b84a', '#8b95a1'][i]; box('#f1d3b8', x + 5, 55, 20, 20); box(f, x, 30, 30, 25); box(f, x + 5, 72, 20, 10); box(dark, x + 5, 15, 5, 15); box(dark, x + 20, 15, 5, 15); }
+  windows(700, 300, 160, 180);
+  // Maid cafe: pink, striped awning, a heart
+  shop(1040, 300, 210, '#f3c3d8', '#e77fb3'); box('#e77fb3', 1030, 90, 320, 25); for (let x = 1030; x < 1350; x += 40) box('#fff', x, 90, 20, 25); board(1055, 125, 270, '#fff'); sign('メイドカフェ', 1190, 146, 32, '#b4557f', 'Maid Cafe');
+  for (const [x, y, w] of [[1165, 200, 20], [1195, 200, 20], [1160, 190, 60], [1170, 180, 40], [1180, 170, 20]]) box('#d9584f', x, y, w, 10);
+  for (const x of [1085, 1215]) { box('#8a5f42', x, 30, 80, 10); box('#8a5f42', x + 35, 10, 10, 20); box('#fff', x + 15, 40, 15, 15); box('#fff', x + 50, 40, 15, 20); box('#e77fb3', x + 50, 60, 15, 10); }
+  // Anime shop: a big poster of a made-up hero
+  shop(1380, 330, 270, '#56a878', '#3b7d5b'); board(1395, 105, 300, '#fff'); sign('アニメ', 1545, 126, 38, '#2f4470', 'Anime');
+  box(dark, 1465, 160, 160, 100); box('#8ed0f2', 1470, 165, 150, 90); box('#f1d3b8', 1520, 180, 50, 45); box('#8f6bb0', 1510, 215, 70, 25); box('#8f6bb0', 1505, 195, 15, 30); box('#8f6bb0', 1570, 195, 15, 30); box(dark, 1530, 200, 10, 10); box(dark, 1550, 200, 10, 10); box('#d9584f', 1505, 165, 80, 15);
+  ['#d9584f', '#4f8fd0', '#e6b84a', '#8f6bb0'].forEach((f, i) => { const x = 1410 + i * 70; box(dark, x, 20, 60, 60); box(f, x + 5, 25, 50, 50); box('#f1d3b8', x + 20, 45, 20, 20); box(dark, x + 20, 65, 20, 5); box('#fff', x + 15, 30, 30, 10); });
+  // Capsule toy machines
+  for (let i = 0; i < 4; i++) for (const y of [0, 65]) { const x = 1750 + i * 65; box(['#d9584f', '#4f8fd0', '#e6b84a', '#56a878'][(i + y / 65) % 4], x, y, 55, 60); box(glass, x + 5, y + 20, 45, 35); box('#d9584f', x + 10, y + 25, 15, 15); box('#f2c230', x + 30, y + 25, 15, 15); box(dark, x + 20, y + 5, 15, 10); }
+  box('#eef1f3', 1740, 135, 275, 50); sign('ガチャ', 1877, 160, 34, '#b0306f', 'Capsule Toys', 30);
+  // Electronics shop
+  shop(2060, 300, 240, '#eef1f3', '#d9584f'); board(2075, 105, 270, '#d9584f'); sign('でんき', 2210, 126, 36, '#fff', 'Electronics', 30); windows(2060, 300, 165, 220);
+  for (const x of [2095, 2185, 2275]) { box(dark, x - 5, 30, 70, 45); box('#4f8fd0', x, 35, 60, 35); }
+  // Upright signs on the side of the buildings
+  for (const [x, f] of [[362, '#d9584f'], [1000, '#4f8fd0'], [1712, '#f2c230'], [2365, '#8f6bb0']]) { box(dark, x, 95, 30, 180); box(f, x + 5, 100, 20, 170); for (let y = 115; y < 260; y += 30) box('#fff', x + 10, y, 10, 15); }
+  box('#7a5a40', 2470, 0, 15, 60); box('#5f9e62', 2445, 50, 65, 60);
+  return c;
+})();
+document.fonts?.load('800 34px "M PLUS 1p"', [...SIGNS, ...AKIBA_SIGNS].map(q => q.ja[0] + q.en[0]).join('')).catch(() => {});
 
 // Same outline as the title logo (game/logo/title.html).
 const BOOMERANG = 'M-50 12L-12-25Q0-36 12-25L50 12Q57 20 50 27 43 33 35 27L9 2Q0-6-9 2L-35 27Q-43 33-50 27-57 20-50 12Z';
@@ -1505,14 +1570,16 @@ function draw() {
   const s = state;
   const k = canvas.width / W; g = screen; g.setTransform(k, 0, 0, k, 0, 0); g.imageSmoothingEnabled = false;
   g.fillStyle = '#9ccbe8'; g.fillRect(0, 0, W, H);
-  g.drawImage(SUN, 0, 0, 1920, H);
+  const far = grid(W * .58 - 880);                      // sun and landmark stay put as he walks
+  g.drawImage(SUN, far, 0, 1920, H); g.drawImage(LANDMARKS[roundSpot()], far, roundSpot() ? -UP : 0, 1920, H);
   // The city and street sit UP higher than the game's ground line, so everyone is in the middle of the road, not on the footpath
   g.fillStyle = '#737b86'; g.fillRect(0, H - UP - 6, W, UP + 6);
   for (const l of LAYERS) { const x = fine(-(s.scroll * l.speed % 1920)), y = l.speed > .1 ? -UP : 0; g.drawImage(l.img, x, y, 1920, H); g.drawImage(l.img, x + 1920, y, 1920, H); }
-  const sx = fine(-(s.scroll % STREET));
-  for (const x of [sx, sx + STREET]) if (x < W) {
-    g.drawImage(street, x, -UP, STREET, H); g.textAlign = 'center'; g.textBaseline = 'middle';
-    for (const q of SIGNS) if (x + q.x > -200 && x + q.x < W + 200) { const [text, size] = q[s.signs]; g.font = `800 ${size}px "M PLUS 1p",sans-serif`; g.fillStyle = q.colour; g.fillText(text, x + q.x, q.y - UP); }
+  const [road, long, names] = roundSpot() === 2 ? [akiba, AKIBA, AKIBA_SIGNS] : [street, STREET, SIGNS];
+  const sx = fine(-(s.scroll % long));
+  for (const x of [sx, sx + long]) if (x < W) {
+    g.drawImage(road, x, -UP, long, H); g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (const q of names) if (x + q.x > -200 && x + q.x < W + 200) { const [text, size] = q[s.signs]; g.font = `800 ${size}px "M PLUS 1p",sans-serif`; g.fillStyle = q.colour; g.fillText(text, x + q.x, q.y - UP); }
   }
   for (const w of s.wrecks) stamp(SPRITES.tank[0], w.x, TUNE.foes.tank.y, 5);
   const ripe = new Set(s.foes.filter(f => f.power && takeable(f)));
@@ -1790,7 +1857,12 @@ const SETTING_ORDER = ['strength', 'labels', 'colour', 'style', 'rang', 'words',
 const SETTINGS = {strength: ['CONTROLLER VISIBILITY', {faint: 'Faint', medium: 'Medium', strong: 'Strong', touch: 'Only When Touched'}], labels: ['LABELS AND ARROWS', {on: 'On', off: 'Off'}], rang: ['BOOMERANG ICON', {on: 'On', off: 'Off'}], colour: ['CONTROLLER COLOUR', {yellow: 'Yellow', blue: 'Blue'}], style: ['CONTROLLER STYLE', {circles: 'Circles', arrows: 'Arrows Only'}], words: ['ANNOUNCEMENTS', {on: 'On', off: 'Off'}], points: ['HIT MESSAGES', {on: 'On', off: 'Off'}]};
 const chosen = {strength: 'medium', labels: 'on', rang: 'off', colour: 'yellow', style: 'circles', words: 'on', points: 'on'}; try { Object.assign(chosen, JSON.parse(localStorage.getItem('bb-settings'))); } catch {}
 $('settings').innerHTML = `<h2 id="settings-title">SETTINGS</h2><div class="cols">${SETTING_ORDER.map(k => [k, SETTINGS[k]]).map(([k, [title, o]]) =>
-  `<div class="signs ours${k === 'strength' ? ' four' : ''}"><span>${title}</span>${Object.entries(o).map(([v, t]) => neon(`data-set="${k}" data-to="${v}"`, t)).join('')}</div>`).join('')}<div class="signs">${SIGN_SWITCH}</div></div><button id="settings-back">Back</button><p class="stamp">Version: 2 Jan 2027, 10:17 (Japan)</p>`;
+  `<div class="signs ours${k === 'strength' ? ' four' : ''}"><span>${title}</span>${Object.entries(o).map(([v, t]) => neon(`data-set="${k}" data-to="${v}"`, t)).join('')}</div>`).join('')}<div class="signs">${SIGN_SWITCH}</div></div><div class="ends"><button id="settings-back">Back</button><a id="feedback" data-count="tap-feedback">Feedback And Bugs</a></div><p class="stamp">Version: 2 Jan 2027, 10:30 (Japan)</p>`;
+{
+  const version = $('settings').querySelector('.stamp').textContent;
+  $('feedback').href = 'mailto:' + SHOP.feedback + '?subject=' + encodeURIComponent('Boomerang Blitz: Feedback And Bugs') + '&body=' + encodeURIComponent('\r\n\r\n\r\nSent from the Canuckosaurus Boomerang Blitz game. ' + version);
+  $('feedback').addEventListener('click', () => count('tap-feedback'));
+}
 function showSettings() {
   for (const v of ['faint', 'strong']) stage.classList.toggle(v, chosen.strength === v);
   stage.classList.toggle('blue', chosen.colour === 'blue'); stage.classList.toggle('ontouch', chosen.strength === 'touch'); stage.classList.toggle('bare', chosen.style === 'arrows'); showCalls = chosen.words !== 'off'; showHits = chosen.points !== 'off'; stage.classList.toggle('nolabels', chosen.labels === 'off'); stage.classList.toggle('showrang', chosen.rang === 'on');
@@ -1806,7 +1878,7 @@ function showChoices() {
 }
 for (const b of document.querySelectorAll('[data-signs]')) b.addEventListener('click', () => { state.signs = b.dataset.signs; showChoices(); });
 for (const b of document.querySelectorAll('[data-level]')) b.addEventListener('click', () => { state.level = b.dataset.level; showChoices(); });
-$('levels-go').addEventListener('click', () => { count('play-start'); newGame(); showView('card'); play(); });
+$('levels-go').addEventListener('click', () => { count('play-start'); newGame(); firstPlace(); showView('card'); play(); });
 $('levels-back').addEventListener('click', () => showView('card')); $('change').addEventListener('click', () => showView('levels')); showChoices();
 // Choose Your Recruit: the game freezes, all twelve are on one screen, and he picks exactly which one
 const KINDS = [['Butterfly', 'Speeds Up Attacks'], ['Turtle', 'Blocks Hits For You'], ['Dragon', 'Hits The Boss Harder']];
@@ -1885,7 +1957,8 @@ function newGame() {
   Object.assign(state, {score: 0, damage: 0, ko: -1, rescue: -1, banner: null, boss: null, road: 0, pace: 1, street: 1, caught: 0, power: {speed: 0, shield: 0, heal: 0, double: 0}, rang: null, queued: null, foes: [], shots: [], bombs: [], bits: [], words: [], wrecks: [], cards: [], nextFoe: .6, foeIndex: 0, ally: null, helps: [], called: false}); for (const q of recruits) q.rest = 0;
   Object.assign(state.hero, {x: 300, v: 0, duck: 0, still: TUNE.hero.stop, spent: false, lift: 0, vy: 0, slam: false, jumpAsk: 9, stompT: 9, throwT: 9, catchT: 9, hurtT: 9, kickT: 9, pounce: null, toss: 0});
 }
-function play() { if (state.mode === 'over') { count('play-start'); newGame(); } releaseAll(); state.mode = 'play'; fit(); document.activeElement?.blur(); showUi(); }
+const firstPlace = () => { state.banner = {text: `Round 1: ${PLACES[0]}`, colour: '#fff', t: 0}; };
+function play() { if (state.mode === 'over') { count('play-start'); newGame(); firstPlace(); } releaseAll(); state.mode = 'play'; fit(); document.activeElement?.blur(); showUi(); }
 function pause() {
   if (state.mode !== 'play') return;
   releaseAll(); state.mode = 'pause'; $('title').textContent = 'Paused'; $('result').hidden = true;
@@ -1893,7 +1966,7 @@ function pause() {
 }
 function gameOver() {
   releaseAll(); state.mode = 'over'; $('title').textContent = 'K.O.'; $('title').hidden = false; $('logo').hidden = true;
-  $('result').textContent = `${level().name}, Round ${state.street}: ${state.score} Card Point${state.score === 1 ? '' : 's'}${state.caught ? `, ${state.caught} ${BEASTS.short}${state.caught > 1 ? 's' : ''} Recruited` : ''}`; $('result').hidden = false; showGo('again', 'Play Again'); showUi();
+  $('result').textContent = `${level().name}, Round ${state.street}, ${PLACES[roundSpot()]}: ${state.score} Card Point${state.score === 1 ? '' : 's'}${state.caught ? `, ${state.caught} ${BEASTS.short}${state.caught > 1 ? 's' : ''} Recruited` : ''}`; $('result').hidden = false; showGo('again', 'Play Again'); showUi();
 }
 $('go').addEventListener('click', () => state.mode === 'start' ? showView('levels') : play());
 $('pause').addEventListener('click', pause);
