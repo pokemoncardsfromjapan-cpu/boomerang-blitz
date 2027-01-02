@@ -429,7 +429,7 @@ const touchesHim = (x, y, w, h) => { const q = state.hero, up = GROUND - q.lift 
 
 function spawn(kind, power = false) {
   const f = TUNE.foes[kind];
-  state.foes.push({kind, x: W + f.w / 2, y: f.y, w: f.w, h: f.h, t: 0, wait: f.first, left: f.shots, phase: 'in', stop: 0, fired: -9, tilt: .6, range: lerp(430, 560, Math.random()), power});
+  state.foes.push({kind, x: W + f.w / 2, y: f.y, w: f.w, h: f.h, t: 0, wait: f.first, left: f.shots, phase: 'in', stop: 0, fired: -9, tilt: .6, range: lerp(430, 560, Math.random()), power, coat: kind === 'jet' ? jetTurn++ & 1 : 0});
 }
 const shoot = (kind, x, y, v, damage, tilt = 0) => state.shots.push({kind, x, y, v: v * level().shots, damage, tilt, w: {shell: 24, bullet: 18, missile: 56, card: 44, slab: 50, ray: 36, scream: 44}[kind], h: {missile: 40, card: 58, slab: 50, ray: 50}[kind] || 16, t: 0});
 function moveFoe(f, dt) {
@@ -904,6 +904,15 @@ const BIG_CARD = sprite(23, 31, [[GOLD, 0, 0, 23, 31], [DEEP, 2, 2, 19, 27], [SK
 SPRITES.heliBack = SPRITES.heli.map(flip);
 // The truck's missile: fat and white with a big red nose, so it can't be mistaken for the green launcher.
 SPRITES.big = [0, 1].map(k => sprite(20, 9, [[RD, 0, 4, 1, 1], [RD, 1, 3, 1, 3], [RD, 2, 2, 3, 5], [WH, 5, 2, 8, 5], [GY, 5, 6, 8, 1], [RD, 7, 2, 1, 5], [RD, 11, 1, 3, 7], [RD, 12, 0, 2, 9], ['#ffd54a', 14, 3, k ? 5 : 3, 3], ['#ff7a2f', 14, 2, 2, 1], ['#ff7a2f', 14, 6, 2, 1], ['#ff7a2f', k ? 18 : 16, 4, 1, 1]]));
+// The jets come in Japan's air force colours, blue camo and silver-grey, taking turns (the shop's pick; no green jets).
+SPRITES.jets = [[['#4a78a8', '#34587f', '#6f9cc8'], ['#2c4a72', '#1f3654', '#43658f']], [['#9aa6b4', '#7b8795', '#bcc6d2'], ['#8793a2', '#6b7684', '#a7b2c0']]].map(set => {
+  const c = document.createElement('canvas'), from = SPRITES.jet; c.width = from.width; c.height = from.height; const x = c.getContext('2d'); x.drawImage(from, 0, 0);
+  const d = x.getImageData(0, 0, c.width, c.height), greens = [G1, G2, G3].map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join());
+  for (let i = 0; i < d.data.length; i += 4) { const k = greens.indexOf(d.data.slice(i, i + 3).join()); if (k < 0) continue; const u = i / 4 % c.width, v = i / 4 / c.width | 0, h = set[Math.sin(u * .62 + v * .45 + 2.2) + Math.sin(u * .27 - v * .95 + 4.4) > .5 ? 1 : 0][k]; [1, 3, 5].forEach((at, n) => d.data[i + n] = parseInt(h.slice(at, at + 2), 16)); }
+  x.putImageData(d, 0, 0); return c;
+});
+SPRITES.jet = SPRITES.jets[0];
+let jetTurn = 0;
 const HOLO = ['#58e0ea', '#ff86cf', '#ffdf5a'];
 /* ---------- Boss art: drawn big, then sampled down to the same chunky pixels as Canuckosaurus ---------- */
 const BPX = 5, LINE = '#1d2257';
@@ -1181,7 +1190,7 @@ const BADGE = Object.fromEntries(Object.entries({
   double: ['..............', '........YYYY..', '.......YYYYYY.', '.......YY..YY.', '...........YY.', 'YY..YY....YYY.', 'YYYYYY...YYY..', '.YYYY...YYY...', '.YYYY..YYY....', 'YYYYYY.YYYYYY.', 'YY..YY.YYYYYY.', '..............'],
 }).map(([id, rows]) => [id, sprite(18, 18, [[WH, 0, 0, 18, 18], ['#14224f', 1, 1, 16, 16], ...pixelArt(rows, {Y: '#ffe11a', S: '#eaf1fb', B: '#3f7fe0', L: '#8cc6ff', R: '#ff4f63', W: '#fff'}, 2, 2 + (14 - rows.length >> 1))])]));
 const picture = f => f.kind === 'heli' ? SPRITES[f.phase === 'out' || f.phase === 'back' ? 'heliBack' : 'heli'][state.time * 18 & 1]
-  : f.kind === 'tank' ? SPRITES.tank[state.time * 14 & 3] : SPRITES[f.kind];
+  : f.kind === 'tank' ? SPRITES.tank[state.time * 14 & 3] : f.kind === 'jet' ? SPRITES.jets[f.coat] : SPRITES[f.kind];
 const stamp = (img, x, y, h = img.height, z = PX) => g.drawImage(img, fine(x - img.width * z / 2), fine(y - img.height * z / 2 + (img.height - h) * z), img.width * z, h * z);
 
 // Three tiling layers, 1920 by 720, the size the final backgrounds will be.
@@ -1912,7 +1921,7 @@ const SETTINGS = {strength: ['CONTROLLER VISIBILITY', {faint: 'Faint', medium: '
 const chosen = {strength: 'medium', labels: 'on', rang: 'off', colour: 'blue', style: 'circles', words: 'on', points: 'on', v: 2}; try { const kept = JSON.parse(localStorage.getItem('bb-settings')); if (kept && !kept.v) delete kept.colour;   // yellow saved before blue became the default is dropped
   Object.assign(chosen, kept); } catch {}
 $('settings').innerHTML = `<h2 id="settings-title">SETTINGS</h2><div class="cols">${SETTING_ORDER.map(k => [k, SETTINGS[k]]).map(([k, [title, o]]) =>
-  `<div class="signs ours${k === 'strength' ? ' four' : k === 'colour' ? ' three' : ''}"><span>${title}</span>${Object.entries(o).map(([v, t]) => neon(`data-set="${k}" data-to="${v}"`, t)).join('')}</div>`).join('')}<div class="signs">${SIGN_SWITCH}</div></div><div class="ends"><button id="settings-back">Back</button><a id="feedback" data-count="tap-feedback">Feedback And Bugs</a></div><p class="stamp">Version: 3 Jan 2027, 01:25 (Japan)</p>`;
+  `<div class="signs ours${k === 'strength' ? ' four' : k === 'colour' ? ' three' : ''}"><span>${title}</span>${Object.entries(o).map(([v, t]) => neon(`data-set="${k}" data-to="${v}"`, t)).join('')}</div>`).join('')}<div class="signs">${SIGN_SWITCH}</div></div><div class="ends"><button id="settings-back">Back</button><a id="feedback" data-count="tap-feedback">Feedback And Bugs</a></div><p class="stamp">Version: 3 Jan 2027, 02:25 (Japan)</p>`;
 {
   const version = $('settings').querySelector('.stamp').textContent;
   $('feedback').href = 'mailto:' + SHOP.feedback + '?subject=' + encodeURIComponent('Boomerang Blitz: Feedback And Bugs') + '&body=' + encodeURIComponent('\r\n\r\n\r\nSent from the Canuckosaurus Boomerang Blitz game. ' + version);
