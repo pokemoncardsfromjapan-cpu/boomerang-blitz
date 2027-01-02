@@ -1431,7 +1431,8 @@ function drawHero() {
   if (!state.rang && !pull) drawBoomerang(74, -32, -Math.PI / 4, .9);
   round(g, 46, -14, 28, 28, 12, skin);
   for (const [u, v] of [[68, -9], [71, 1], [68, 11]]) { nail(u - 3, v, 16, 3); dots(['11'], u + 3, v - 2); }
-  g.restore();
+  g.restore();                 // the arm
+  g.restore();                 // the whole body
 }
 
 function outlined(text, x, y, size, fill, align = 'center') {
@@ -1787,7 +1788,7 @@ const SETTING_ORDER = ['strength', 'labels', 'colour', 'style', 'rang', 'words',
 const SETTINGS = {strength: ['CONTROLLER VISIBILITY', {faint: 'Faint', medium: 'Medium', strong: 'Strong', touch: 'Only When Touched'}], labels: ['LABELS AND ARROWS', {on: 'On', off: 'Off'}], rang: ['BOOMERANG ICON', {on: 'On', off: 'Off'}], colour: ['CONTROLLER COLOUR', {yellow: 'Yellow', blue: 'Blue'}], style: ['CONTROLLER STYLE', {circles: 'Circles', arrows: 'Arrows Only'}], words: ['ANNOUNCEMENTS', {on: 'On', off: 'Off'}], points: ['HIT MESSAGES', {on: 'On', off: 'Off'}]};
 const chosen = {strength: 'medium', labels: 'on', rang: 'off', colour: 'yellow', style: 'circles', words: 'on', points: 'on'}; try { Object.assign(chosen, JSON.parse(localStorage.getItem('bb-settings'))); } catch {}
 $('settings').innerHTML = `<h2 id="settings-title">SETTINGS</h2><div class="cols">${SETTING_ORDER.map(k => [k, SETTINGS[k]]).map(([k, [title, o]]) =>
-  `<div class="signs ours${k === 'strength' ? ' four' : ''}"><span>${title}</span>${Object.entries(o).map(([v, t]) => neon(`data-set="${k}" data-to="${v}"`, t)).join('')}</div>`).join('')}<div class="signs">${SIGN_SWITCH}</div></div><button id="settings-back">Back</button><p class="stamp">Version: 2 Jan 2027, 09:42 (Japan)</p>`;
+  `<div class="signs ours${k === 'strength' ? ' four' : ''}"><span>${title}</span>${Object.entries(o).map(([v, t]) => neon(`data-set="${k}" data-to="${v}"`, t)).join('')}</div>`).join('')}<div class="signs">${SIGN_SWITCH}</div></div><button id="settings-back">Back</button><p class="stamp">Version: 2 Jan 2027, 09:55 (Japan)</p>`;
 function showSettings() {
   for (const v of ['faint', 'strong']) stage.classList.toggle(v, chosen.strength === v);
   stage.classList.toggle('blue', chosen.colour === 'blue'); stage.classList.toggle('ontouch', chosen.strength === 'touch'); stage.classList.toggle('bare', chosen.style === 'arrows'); showCalls = chosen.words !== 'off'; showHits = chosen.points !== 'off'; stage.classList.toggle('nolabels', chosen.labels === 'off'); stage.classList.toggle('showrang', chosen.rang === 'on');
