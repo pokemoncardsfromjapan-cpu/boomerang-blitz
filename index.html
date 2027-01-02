@@ -120,7 +120,7 @@ h1{font:italic 900 clamp(34px,8.5cqmin,64px)/1.05 Archivo,system-ui,sans-serif;m
 .signs{display:grid;grid-template-columns:auto auto;align-items:center;justify-content:center;gap:clamp(7px,2cqh,12px) clamp(14px,3cqw,26px)}
 .signs>span{position:relative;z-index:1;grid-column:1/-1;text-align:center;font:400 clamp(18px,4.8cqmin,27px)/1.1 Sign,Impact,sans-serif;letter-spacing:.05em;color:#fff;text-shadow:0 2px 0 #14224f}
 #level-note{margin:0;font-weight:800;font-size:clamp(15px,3.6cqmin,19px);line-height:1.2}
-#pause-row{margin-top:clamp(6px,2.4cqh,24px);align-items:flex-end}#pause-row .signs{flex:0 1 auto}#pause-row{gap:10px clamp(12px,3cqw,34px)}#end{min-height:48px;min-width:124px;padding:0 16px;border-radius:12px;border:2px solid #ff9b8f;background:#5b1a22;font-weight:800;font-size:17px}@container stage (max-height:330px){.ends{padding-bottom:5px!important}#how .goal{padding:5px 8px}}
+#pause-row{margin-top:clamp(6px,2.4cqh,24px);align-items:flex-end}#pause-row .signs{flex:0 1 auto}#pause-row{gap:10px clamp(12px,3cqw,34px)}#end{min-height:48px;min-width:124px;padding:0 16px;border-radius:12px;border:2px solid #ff9b8f;background:#5b1a22;font-weight:800;font-size:17px}@container stage (max-height:330px){.ends{padding-bottom:5px!important}#how .goal{padding:5px 8px}#how .page svg{height:26px;width:40px}#how .page .rang{width:52px}}
 :is(#levels-back,#settings-back){background:#14224f;border:3px solid #a5e3ff;border-radius:14px;min-height:46px;padding:0 24px;font-weight:800;font-size:18px}
 @container stage (max-width:560px){:is(#levels,#settings){padding:14px 10px}#levels .pick{gap:12px}.sign{padding:0 13px}}
 @container stage (max-height:400px){:is(#levels,#settings){gap:9px;padding-block:9px 11px}:is(#levels,#settings) h2{font-size:26px}.sign{min-height:44px;font-size:26px}.pick .sign{font-size:23px}}
@@ -162,14 +162,15 @@ h1{font:italic 900 clamp(34px,8.5cqmin,64px)/1.05 Archivo,system-ui,sans-serif;m
 #shop .unit{font-weight:800;font-size:20px;line-height:1.25}
 #shop .links{display:grid;gap:8px}#shop .links :is(p,address,h2){margin:0}
 #shop a,#shop button{display:grid;place-content:center;min-height:46px;padding:6px 14px;border-radius:14px;font-weight:800;text-align:center;text-decoration:none;color:#fff;border:2px solid #fff;background:#0c0c0ecc;cursor:pointer}
-#shop a.main{background:#b94e95;border-color:#b94e95}
-#shop .mail{display:flex;gap:8px;align-items:center;justify-content:space-between;grid-column:1/-1;flex-wrap:wrap;border-top:2px solid #5ccdf5;padding-top:12px}
-#shop .mail span{-webkit-user-select:text;user-select:text;overflow-wrap:anywhere}
-#shop .mail div{display:flex;gap:8px}
+#shop a.main,#shop button.main{background:#b94e95;border-color:#b94e95}
+#shop a.map{background:#8fd6f8;border-color:#8fd6f8;color:#0f1440}
+#shop .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#shop .mail{text-align:center;-webkit-user-select:text;user-select:text;overflow-wrap:anywhere}
+#shop-back{grid-column:1/-1;justify-self:center;min-width:min(260px,100%)}
 #shop .counted{grid-column:1/-1;margin:0;font-size:13px;opacity:.75;text-align:center}
 #shop a:focus-visible{outline:4px solid #fff;outline-offset:3px}
 @container stage (max-width:560px){#shop{grid-template-columns:1fr}}
-@container stage (max-height:400px){#shop{padding:12px 16px;gap:8px 22px}#shop p,#shop address{margin-bottom:5px;line-height:1.3}#shop a,#shop button{min-height:44px}#shop .mail{padding-top:8px}}
+@container stage (max-height:400px){#shop{padding:12px 16px;gap:8px 22px}#shop p,#shop address{margin-bottom:5px;line-height:1.3}#shop a,#shop button{min-height:44px}#shop .links{gap:6px}}
 kbd{font:inherit;font-weight:800;background:#fff;color:var(--navy);border-radius:6px;padding:1px 8px;white-space:nowrap}
 #card:has(#pause-row:not([hidden])){--bw:290px}
 @container stage (orientation:landscape) and (min-height:500px){#card:has(#pause-row:not([hidden])){--bw:330px}}
@@ -443,10 +444,10 @@ function moveFoe(f, dt) {
 }
 // Power-ups: each vehicle gives the one that suits it, and only if he beats it the hard way.
 const POWERS = {
-  jet:   {id: 'speed',  call: 'Throw Up At The Jet For Speed!', lost: 'Super Speed Lost! You Needed To Throw Up', name: 'Super Speed',   colour: '#ffd54a', how: 'Throw Up When It Is Right Above You', does: 'Faster Throws And Feet', hint: 'NEXT TIME, THROW UP AT IT!'},
-  tank:  {id: 'shield', call: 'Stomp The Tank For A Shield!', lost: 'Shield Lost! You Needed To Stomp', name: 'Invincible',    colour: '#7fdcff', how: 'Stomp It, Do Not Throw',             does: 'Nothing Hurts You',      hint: 'NEXT TIME, STOMP IT!'},
-  heli:  {id: 'heal',   call: 'Jump And Throw For Health!', lost: 'Medevac Lost! You Needed To Jump', name: 'Medevac',       colour: '#ff9db0', how: 'Jump And Throw Forward',                 does: 'Slowly Refills Your Health',    hint: 'NEXT TIME, JUMP AND THROW!'},
-  truck: {id: 'double', call: 'Hit The Truck Before Its 2nd Missile!', lost: 'Double Points Lost! Hit It Sooner', name: 'Double Points', colour: '#ffe11a', how: 'Hit It Before Its Second Missile',   does: 'Card Points Count Twice', hint: 'NEXT TIME, HIT IT SOONER!'},
+  jet:   {id: 'speed',  call: 'Throw Up At The Jet For Speed!', lost: 'Super Speed Lost! You Needed To Throw Up', name: 'Super Speed',   colour: '#ffd54a', how: 'Throw up when it is right above you', does: 'Faster throws and feet', hint: 'NEXT TIME, THROW UP AT IT!'},
+  tank:  {id: 'shield', call: 'Stomp The Tank For A Shield!', lost: 'Shield Lost! You Needed To Stomp', name: 'Invincible',    colour: '#7fdcff', how: 'Stomp it, do not throw',             does: 'Nothing hurts you',      hint: 'NEXT TIME, STOMP IT!'},
+  heli:  {id: 'heal',   call: 'Jump And Throw For Health!', lost: 'Medevac Lost! You Needed To Jump', name: 'Medevac',       colour: '#ff9db0', how: 'Jump and throw forward',                 does: 'Slowly refills your health',    hint: 'NEXT TIME, JUMP AND THROW!'},
+  truck: {id: 'double', call: 'Hit The Truck Before Its 2nd Missile!', lost: 'Double Points Lost! Hit It Sooner', name: 'Double Points', colour: '#ffe11a', how: 'Hit it before its second missile',   does: 'Card points count twice', hint: 'NEXT TIME, HIT IT SOONER!'},
 };
 // Would it work right now? A power-up vehicle flashes only while it can be taken the way it asks. A throw is flown ahead of time to see if it would meet the vehicle.
 function wouldHit(f, lane, v, lift = 0, soon = 0) {
@@ -1761,15 +1762,16 @@ if (SHOP.goatcounter) {
 }
 $('find-where').innerText = SHOP.banner.join('\n');
 $('shop').innerHTML = `
-  <div class="links"><h2 id="shop-title">Message Our Shop</h2>
-    ${link(SHOP.messenger, 'Chat on Messenger', 'tap-messenger', 'main')}
-    ${link(SHOP.instagram, 'Chat on Instagram', 'tap-instagram', 'main')}
-    ${link('https://www.google.com/maps/dir/?api=1&amp;destination=' + encodeURIComponent('New Horizon Mall, ' + SHOP.street), 'Get Directions', 'tap-directions')}
-    ${SHOP.website && link(SHOP.website, 'Visit Our Website', 'tap-website')}</div>
+  <div class="links"><h2 id="shop-title">Contact Our Shop</h2>
+    ${link(SHOP.messenger, 'Contact Us On Messenger', 'tap-messenger', 'main')}
+    ${link(SHOP.instagram, 'Contact Us On Instagram', 'tap-instagram', 'main')}
+    <div class="two"><a href="${mailto}" data-count="tap-email" class="main">Email Us</a><button id="copy" class="main">Copy Email</button></div>
+    <p class="mail"><b>${SHOP.email}</b></p></div>
   <div class="links"><p class="unit">${SHOP.name}<br>${SHOP.place}</p><address>${SHOP.street}</address>
-    <p>${SHOP.tip} ${SHOP.visit}</p></div>
-  <div class="mail"><span>Email: <b>${SHOP.email}</b></span><div>
-    <a href="${mailto}" data-count="tap-email">Email Us</a><button id="copy">Copy Email</button><button id="shop-back">Back To Game</button></div></div>${SHOP.goatcounter ? '<p class="counted">We count plays and button taps anonymously. No cookies.</p>' : ''}`;
+    <p>${SHOP.tip} ${SHOP.visit}</p>
+    ${link('https://www.google.com/maps/dir/?api=1&amp;destination=' + encodeURIComponent('New Horizon Mall, ' + SHOP.street), 'Get Directions', 'tap-directions', 'map')}
+    ${SHOP.website && link(SHOP.website, 'Visit Our Website', 'tap-website', 'map')}</div>
+  <button id="shop-back">Back To Game</button>${SHOP.goatcounter ? '<p class="counted">We count plays and button taps anonymously. No cookies.</p>' : ''}`;
 $('shop').addEventListener('click', e => { const a = e.target.closest('[data-count]'); if (a) count(a.dataset.count); });
 function showView(name) {
   for (const v of ['card', 'levels', 'settings', 'recruits', 'how', 'shop']) $(v).hidden = v !== name;
@@ -1788,7 +1790,7 @@ const SETTING_ORDER = ['strength', 'labels', 'colour', 'style', 'rang', 'words',
 const SETTINGS = {strength: ['CONTROLLER VISIBILITY', {faint: 'Faint', medium: 'Medium', strong: 'Strong', touch: 'Only When Touched'}], labels: ['LABELS AND ARROWS', {on: 'On', off: 'Off'}], rang: ['BOOMERANG ICON', {on: 'On', off: 'Off'}], colour: ['CONTROLLER COLOUR', {yellow: 'Yellow', blue: 'Blue'}], style: ['CONTROLLER STYLE', {circles: 'Circles', arrows: 'Arrows Only'}], words: ['ANNOUNCEMENTS', {on: 'On', off: 'Off'}], points: ['HIT MESSAGES', {on: 'On', off: 'Off'}]};
 const chosen = {strength: 'medium', labels: 'on', rang: 'off', colour: 'yellow', style: 'circles', words: 'on', points: 'on'}; try { Object.assign(chosen, JSON.parse(localStorage.getItem('bb-settings'))); } catch {}
 $('settings').innerHTML = `<h2 id="settings-title">SETTINGS</h2><div class="cols">${SETTING_ORDER.map(k => [k, SETTINGS[k]]).map(([k, [title, o]]) =>
-  `<div class="signs ours${k === 'strength' ? ' four' : ''}"><span>${title}</span>${Object.entries(o).map(([v, t]) => neon(`data-set="${k}" data-to="${v}"`, t)).join('')}</div>`).join('')}<div class="signs">${SIGN_SWITCH}</div></div><button id="settings-back">Back</button><p class="stamp">Version: 2 Jan 2027, 09:55 (Japan)</p>`;
+  `<div class="signs ours${k === 'strength' ? ' four' : ''}"><span>${title}</span>${Object.entries(o).map(([v, t]) => neon(`data-set="${k}" data-to="${v}"`, t)).join('')}</div>`).join('')}<div class="signs">${SIGN_SWITCH}</div></div><button id="settings-back">Back</button><p class="stamp">Version: 2 Jan 2027, 10:17 (Japan)</p>`;
 function showSettings() {
   for (const v of ['faint', 'strong']) stage.classList.toggle(v, chosen.strength === v);
   stage.classList.toggle('blue', chosen.colour === 'blue'); stage.classList.toggle('ontouch', chosen.strength === 'touch'); stage.classList.toggle('bare', chosen.style === 'arrows'); showCalls = chosen.words !== 'off'; showHits = chosen.points !== 'off'; stage.classList.toggle('nolabels', chosen.labels === 'off'); stage.classList.toggle('showrang', chosen.rang === 'on');
@@ -1841,20 +1843,20 @@ let shinedAt = -1; function shineRecruits() { const t = foilTick(); if (t === sh
 $('call-name').textContent = `Call In A ${BEASTS.short}`; $('call-cost').textContent = `${touch ? '' : 'Press R, '}${TUNE.recruit.cost} Card Points`;
 $('call').addEventListener('pointerdown', e => { e.preventDefault(); openRecruits(); });
 const throwText = () => !touch ? 'The keys around <b>S</b> throw the way they sit: <b>W</b> up, <b>D</b> forward, <b>A</b> behind you, and so on. Hold <b>←</b> too and he turns round.'
-  : 'Right thumb: touch a slice of the circle to throw that way, even behind you. Hold Back too and he turns round.';
+  : 'Right thumb: press an arrow button to throw that way, even behind you. Hold the back arrow too and he turns round.';
 const cells = list => `<div class="foes">${list}</div>`, cell = (img, name, a, b, yellowFirst) => `<div><img alt="" src="${img.toDataURL()}"><b>${name}</b>${yellowFirst ? `<em>${a}</em>${b}` : `${a}<em>${b}</em>`}</div>`;
 const HOW = {
   Controls: () => `
     <div><svg class="ico" viewBox="0 0 48 48"><path d="M24 30V7M16 15l8-8 8 8M14 38H4M9 33l-5 5 5 5M34 38h10M39 33l5 5-5 5"/></svg><h3>Move, Jump, Crouch, Stomp</h3>
-      <p>${touch ? 'Left thumb: slide to move. Up jumps, the middle stomps. Down stops and crouches. Down and to the side crouch-walks.' : '<b>← →</b> move, <b>↑</b> jumps, <b>S</b> stomps. Hold <b>↓</b> to stop and crouch, or <b>↓</b> with <b>←</b> or <b>→</b> to crouch-walk.'}</p></div>
+      <p>${touch ? 'Left thumb: left and right move. Up button jumps, middle button stomps, down button crouches. Down-left or down-right crouch-walks.' : '<b>← →</b> move, <b>↑</b> jumps, <b>S</b> stomps. Hold <b>↓</b> to stop and crouch, or <b>↓</b> with <b>←</b> or <b>→</b> to crouch-walk.'}</p></div>
     <div>${RANG_ICON.replace('id="rang-icon"', 'class="rang"').replaceAll('rc"', 'rc2"').replace('#rc)', '#rc2)')}<h3>Throw The Boomerang</h3><p id="throw-text">${throwText()}</p></div>
-    <p class="goal">Hit Things To Win Card Points. If Your Health Runs Out, Card Points Refill It, As Long As You Have Enough.</p>`,
-  Vehicles: () => cells(`<p>White Flashing Ring On The Road: A Missile Will Land There. Move Away!</p>` + [['heli', 'Helicopter', 'Throw Forward, Or Crouch And It Flies Over You', 'Takes 1 Health A Bullet'], ['tank', 'Tank', 'Throw Low Or Stomp', 'Takes 2 Health A Shot'], ['jet', 'Jet', 'Throw Up, Or Behind You As It Leaves', 'Takes 3 Health A Missile'], ['truck', 'Missile Truck', 'Throw Low, Crouch Or Step Back', 'Takes 4 Health A Missile']]
+    <p class="goal">Hit enemies to win card points. If your health runs out, card points refill it, as long as you have enough.</p>`,
+  Vehicles: () => cells(`<p>White flashing ring on the road: a missile will land there. Move away!</p>` + [['heli', 'Helicopter', 'Throw forward, or crouch and it flies over you', 'Takes 1 health a bullet'], ['tank', 'Tank', 'Throw low or stomp', 'Takes 2 health a shot'], ['jet', 'Jet', 'Throw up, or behind you as it leaves', 'Takes 3 health a missile'], ['truck', 'Missile Truck', 'Throw low, crouch or step back', 'Takes 4 health a missile']]
     .map(([k, n, t, d]) => cell(SPRITES[k][0] || SPRITES[k], n, t, d)).join('')),
-  'Power-Ups': () => cells(`<p>Vehicles With A Badge Carry A Power-Up. When One Flashes, Hit It! Each Power-Up Lasts 10 Seconds.</p>` + [['heli', 'Helicopter'], ['tank', 'Tank'], ['jet', 'Jet'], ['truck', 'Missile Truck']]
+  'Power-Ups': () => cells(`<p>Vehicles with a badge carry a power-up. When one flashes, hit it! Each power-up lasts 10 seconds.</p>` + [['heli', 'Helicopter'], ['tank', 'Tank'], ['jet', 'Jet'], ['truck', 'Missile Truck']]
     .map(([k, n]) => cell(BADGE[POWERS[k].id], POWERS[k].name, POWERS[k].does, `${n}: ${POWERS[k].how}`, true)).join('')),
-  Bosses: () => cells(`<p>A ${BEASTS.full} Ends Every Round. They Return In Silver, Gold And Foil!</p>` + [[BUTTERFLY[0], '1. Beat The Boss', 'One Hit Per Throw', 'Jump, Crouch, Or Knock Its Shots Down'], [CUBE[0], '2. Pull It In', 'Card Points Pull It Halfway', 'No Points? You Have To Tap Even More'],
-    [BADGE.speed, '3. Rapid Tap To Capture', touch ? 'Hit The Capture Button' : 'Hit The Space Key', 'Tap Too Slowly And The Boss Escapes'], [BIG_CARD, '4. Recruit It', 'Call It In Later For Help', `Costs ${TUNE.recruit.cost} Card Points, Then It Rests`]].map(q => cell(...q, true)).join('')),
+  Bosses: () => cells(`<p>A ${BEASTS.full} ends every round. They return in silver, gold and foil!</p>` + [[BUTTERFLY[0], '1. Beat The Boss', 'One hit per throw', 'Jump, crouch, or knock its shots down'], [CUBE[0], '2. Pull It In', 'Card points pull it halfway', 'No points? You have to tap even more'],
+    [BADGE.speed, '3. Rapid Tap To Capture', touch ? 'Hit the Capture button' : 'Hit the space key', 'Tap too slowly and the boss escapes'], [BIG_CARD, '4. Recruit It', 'Call it in later for help', `Costs ${TUNE.recruit.cost} card points, then it rests`]].map(q => cell(...q, true)).join('')),
 };
 function showHow(page = 'Controls') {
   const paused = state.mode === 'pause';
